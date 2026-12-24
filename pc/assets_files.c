@@ -70,6 +70,8 @@ static void remove_file(const char *path) { remove(path); }
 static void to_disk(FILE *f) { fsync(fileno(f)); }
 #endif
 
+bool files_in_bulk;
+void (*bulk_file_hook)(void);
 bool file_exists(const char *path) {
     FILE *f = assets_fopen(path, "rb");
     if (f) fclose(f);
@@ -96,11 +98,32 @@ bool file_write(const char *path, const Bytes *b, char *err, size_t n) {
     FILE *f = assets_fopen(temporary, "wb");
     if (!f) return fail(err, n, "The file %s cannot be written: %s.", path, strerror(errno));
     bool ok = fwrite(b->data, 1, b->size, f) == b->size && !fflush(f);
-    if (ok) to_disk(f);
+    if (files_in_bulk && bulk_file_hook) bulk_file_hook();
+    if (ok && !files_in_bulk) to_disk(f);
     if (fclose(f)) ok = false;
     if (ok && replace_file(temporary, path)) return true;
     remove_file(temporary);
     return fail(err, n, "The file %s cannot be written. Is the disk full?", path);
+}
+
+static char layer[LAYERS][LAYER_NAME];
+static int layers;
+void file_layers(const char *const *folder, int count) {
+    layers = 0;
+    for (int i = 0; i < count && i < LAYERS; i++) snprintf(layer[layers++], LAYER_NAME, "%s", folder[i]);
+}
+void layered_path(char path[LAYER_NAME], const char *folder, const char *format, ...) {
+    char name[200], there[LAYER_NAME + 210];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(name, sizeof name, format, args);
+    va_end(args);
+    for (int i = layers - 1; i >= -1; i--) {
+        snprintf(there, sizeof there, "%.1099s/%s", i < 0 ? folder : layer[i], name);
+        if (i >= 0 && !file_exists(there)) continue;
+        snprintf(path, LAYER_NAME, "%.1099s", there);
+        return;
+    }
 }
 
 /* ================================================ checksums ================================================ */

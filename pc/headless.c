@@ -1,8 +1,11 @@
 /* The game without a window, for tests.
- *   umihara_headless file [options]        file: a ROM, or umihara.pak
+ *   umihara_headless file [options]        file: a ROM, a pak, or a folder made by --export or by the program (its assets/)
  *   umihara_headless --import rom out.pak | --export in.pak folder | --build folder out.pak        (assets.h; status 1 = failed)
  * N counts logic frames (the times the game's task has waited for the next frame).
  *   --frames N                 stop then (600)
+ *   --mod folder               with such a folder: files laid over it. May be given again, the last one wins
+ *   --field ID                 play only this stage, again and again (host_field_alone)
+ *   --field ID:FILE.tmj        this file in its place   ID:=FILE.tmj   write the stage there, read it again and play that
  *   --keys "60:start,64:,..."  held from the given logic frame on: names joined by +
  *   --pad2 "60:start,..."      the same for a second pad, which is connected then
  *   --sram file                battery RAM, read and written back
@@ -37,6 +40,8 @@
 #include <time.h>
 #if __has_include("assets.h")
 #include "assets.h"
+#include "assets_files.h"
+#include "stage.h"
 #define HAVE_ASSETS
 #endif
 #if __has_include("video.h")
@@ -307,7 +312,8 @@ static int convert(char **arg) {
 }
 
 int main(int argc, char **argv) {
-    const char *image = NULL, *save = NULL;
+    const char *image = NULL, *save = NULL, *mod[8], *field_file = NULL;
+    int mod_count = 0;
     bool quiet = false;
     if (argc == 4 && (!strcmp(argv[1], "--import") || !strcmp(argv[1], "--export") || !strcmp(argv[1], "--build"))) return convert(argv + 1);
     for (int i = 1; i < argc; i++) {
@@ -345,6 +351,8 @@ int main(int argc, char **argv) {
             if (sscanf(value, "%lu,%lu", &back_play, &stress_left) != 2) host_fail("--stress seed,m");
             stress = back_play * 0x9E3779B97F4A7C15 | 1; keep_history = true; limit = -1;
         }
+        else if (!strcmp(arg, "--field")) { host_field_alone = strtol(value, &end, 16); field_file = *end == ':' ? end + 1 : NULL; }     /* ID or ID:FILE.tmj */
+        else if (!strcmp(arg, "--mod") && mod_count < 8) mod[mod_count++] = value;
         else if (!strcmp(arg, "--stuck-at")) stuck_at = strtoul(value, NULL, 10);
         else if (!strcmp(arg, "--keys")) parse_keys(0, value);
         else if (!strcmp(arg, "--pad2")) { parse_keys(1, value); has_pad2 = true; }
@@ -358,13 +366,29 @@ int main(int argc, char **argv) {
         else if (!strcmp(arg, "--shot") && shot_count < 256) { shots[shot_count].at = strtoul(value, &end, 10); shots[shot_count++].file = end + 1; }
         else host_fail("unknown option");
     }
-    size_t size = image ? read_file(image, data, sizeof data) : 0;
+#ifdef HAVE_ASSETS
+    char inside[1200];                                /* a folder of ordinary files, and mods after it: --mod FOLDER */
+    snprintf(inside, sizeof inside, "%s/fixed.json", image ? image : "");
+    bool folder = image && file_exists(inside);
+    if (folder && !assets_load_folder(image, mod, mod_count, err, sizeof err)) host_fail(err);
+#else
+    enum { folder = 0 };
+#endif
+    size_t size = folder ? 1 : image ? read_file(image, data, sizeof data) : 0;
     if (!size) host_fail("usage: umihara_headless rom [options], see pc/headless.c");
 #ifdef HAVE_ASSETS
-    if (assets_is_pak(data, size)) { if (!assets_load(image, err, sizeof err)) host_fail(err); }
+    if (folder) {} else if (assets_is_pak(data, size)) { if (!assets_load(image, err, sizeof err)) host_fail(err); }
     else
 #endif
     host_load_image(data, size);
+#ifdef HAVE_ASSETS
+    static StageDoc doc;                              /* --field ID:FILE: this file is the field; ID:= : read, written, read again and put there */
+    if (field_file && *field_file == '=') {
+        if (!stage_from_game(host_field_alone, &doc) || !stage_write(field_file + 1, &doc, err, sizeof err)) host_fail(err);
+        field_file++;
+    }
+    if (field_file && (!stage_read(field_file, &doc, err, sizeof err) || !stage_put(&doc, host_field_alone, err, sizeof err))) host_fail(err);
+#endif
     if (save && read_file(save, sram, sizeof sram) != sizeof sram) memset(sram, 0, sizeof sram);
     if (shot_count || hash_every || rewind_every) ppu_fb = picture;
     if (rewind_every || keep_history) state_rewind_enable(true);

@@ -2,6 +2,7 @@
  * Which file holds what and what may be edited: docs/assets.md. The folder is complete: building needs neither ROM nor pak.
  * What cannot be edited is in it too, and the check at the end (image_check) refuses it if it was changed. */
 #include "assets_inside.h"
+#include "stage.h"
 #include "../c/fields.h"
 #include "../c/metasprites.h"
 #include <stdlib.h>
@@ -142,7 +143,7 @@ static bool gfx_build(const char *folder, const Theme *themes, const Asset *a, I
     Layout l = layout_of(a);
     Picture p;
     u16 colour[1][16];
-    snprintf(path, sizeof path, "%s/%s.png", folder, a->name);
+    layered_path(path, folder, "%s.png", a->name);
     TRY(png_read(path, &p, err, n));
     TRY(not_larger(&p, path, l.across * l.w * 8, (l.count + l.across - 1) / l.across * l.h * 8, err, n));
     gfx_palette(m->rom, themes, a, colour[0]);
@@ -206,7 +207,7 @@ static bool theme_export(const char *folder, const Theme *t, const Usage *u, int
 static bool theme_colours_build(const char *folder, Theme *t, int file, char *err, size_t n) {
     char path[PATH];
     JsonFile f;
-    snprintf(path, sizeof path, "%s/themes/theme%d.json", folder, file);
+    layered_path(path, folder, "themes/theme%d.json", file);
     TRY(json_read(path, &f, err, n));
     const Json *list = json_get(f.root, "palettes");
     bool ok = (list && list->type == J_LIST && list->count == ROWS) || fail(err, n, "%s must have %d palettes.", path, ROWS);
@@ -218,7 +219,7 @@ static bool theme_colours_build(const char *folder, Theme *t, int file, char *er
 static bool theme_tiles_build(const char *folder, Theme *t, const Usage *u, int file, char *err, size_t n) {
     char path[PATH];
     Picture p;
-    snprintf(path, sizeof path, "%s/themes/theme%d.png", folder, file);
+    layered_path(path, folder, "themes/theme%d.png", file);
     TRY(png_read(path, &p, err, n));
     TRY(not_larger(&p, path, 32 * 8, (THEME_TILES + 31) / 32 * 8, err, n));
     bool ok = true;
@@ -268,15 +269,13 @@ static void count_usage(const StageMap *s, int file, Usage *u) {
 
 static const char *const header_number[][2] = { { "creature", "6" }, { "weight", "4" }, { "limit", "4" }, { "mover", "7" } };
 
-static bool stage_export(const char *folder, const Theme *themes, int id, char *err, size_t n) {
-    static StageMap s;
-    const FieldHeader *h = (const FieldHeader *)(rom + stage_header_at(rom, id));
+/* `tiles`: the folder of the tile sets' pictures, seen from the file */
+static bool stage_file(const char *path, const FieldHeader *h, const StageMap *map, const char *tiles, const char *notes, char *err, size_t n) {
+    #define s (*map)
     const u8 *palettes = s.info + 0x102;
     int theme = theme_file(h->theme);
     u16 tile[1024];
-    char path[PATH];
     Bytes b = { 0 };
-    stage_unpack(id, &s);
     stage_tiles(&s, tile);
 
     bytes_text(&b, "{\"type\":\"map\", \"version\":\"1.10\", \"tiledversion\":\"1.10.2\", \"orientation\":\"orthogonal\", \"renderorder\":\"right-down\", \"infinite\":false,\n"
@@ -301,12 +300,13 @@ static bool stage_export(const char *folder, const Theme *themes, int id, char *
     }
     property(&b, "palettes", "string", "\"%d %d %d %d %d %d\"", palettes[0], palettes[1], palettes[2], palettes[3], palettes[4], palettes[5]);
     property(&b, "blank_tile", "int", "%d", blank_tile(&s));
+    if (notes) { bytes_text(&b, ",\n  {\"name\":\"editor\", \"type\":\"string\", \"value\":\""); bytes_add(&b, notes, strlen(notes)); bytes_text(&b, "\"}"); }
     bytes_text(&b, "],\n \"tilesets\":[");
     for (int i = 0; i < BLOCKS; i++)
-        bytes_text(&b, "%s\n  {\"firstgid\":%d, \"name\":\"colours %d\", \"image\":\"tiles/theme%d_palette%02d.png\", \"imagewidth\":256, \"imageheight\":512, "
-                       "\"tilewidth\":8, \"tileheight\":8, \"tilecount\":2048, \"columns\":32, \"margin\":0, \"spacing\":0}", i ? "," : "", 1 + i * THEME_TILES, i + 1, theme, palettes[i]);
-    bytes_text(&b, ",\n  {\"firstgid\":%d, \"name\":\"terrain\", \"image\":\"tiles/terrain.png\", \"imagewidth\":256, \"imageheight\":48, \"tilewidth\":8, \"tileheight\":8, "
-                   "\"tilecount\":192, \"columns\":32, \"margin\":0, \"spacing\":0}],\n \"layers\":[", 1 + BLOCKS * THEME_TILES);
+        bytes_text(&b, "%s\n  {\"firstgid\":%d, \"name\":\"colours %d\", \"image\":\"%s/theme%d_palette%02d.png\", \"imagewidth\":256, \"imageheight\":512, "
+                       "\"tilewidth\":8, \"tileheight\":8, \"tilecount\":2048, \"columns\":32, \"margin\":0, \"spacing\":0}", i ? "," : "", 1 + i * THEME_TILES, i + 1, tiles, theme, palettes[i]);
+    bytes_text(&b, ",\n  {\"firstgid\":%d, \"name\":\"terrain\", \"image\":\"%s/terrain.png\", \"imagewidth\":256, \"imageheight\":48, \"tilewidth\":8, \"tileheight\":8, "
+                   "\"tilecount\":192, \"columns\":32, \"margin\":0, \"spacing\":0}],\n \"layers\":[", 1 + BLOCKS * THEME_TILES, tiles);
     for (int layer = 0; layer < 3; layer++) {
         static const char *const name[3] = { "back", "front", "terrain" };
         bytes_text(&b, "%s\n  {\"type\":\"tilelayer\", \"id\":%d, \"name\":\"%s\", \"x\":0, \"y\":0, \"width\":64, \"height\":64, \"opacity\":%s, \"visible\":true, \"data\":[",
@@ -317,7 +317,7 @@ static bool stage_export(const char *folder, const Theme *themes, int id, char *
             if (layer == 2) gid = s.terrain[i] ? 1 + BLOCKS * THEME_TILES + s.terrain[i] : 0;
             else if (w && !!(w & CELL_FRONT) == layer) {
                 int row = (w >> 10 & 7) - 2;
-                if (row < 0) { bytes_free(&b); return fail(err, n, "Stage %02X has a tile in a palette of the text.", id); }
+                if (row < 0) { bytes_free(&b); return fail(err, n, "%s: the stage has a tile in a palette of the text.", path); }
                 gid = 1 + row * THEME_TILES + tile[w & 0x3FF];
                 if (w & CELL_FLIP_X) gid |= GID_FLIP_X;
                 if (w & CELL_FLIP_Y) gid |= GID_FLIP_Y;
@@ -346,10 +346,22 @@ static bool stage_export(const char *folder, const Theme *themes, int id, char *
                    things++ ? "," : "", at + 1, text, at % 64 * 8, at / 64 * 8, kind < 4 ? 16 : 8);
     }
     bytes_text(&b, "]}]}\n");
-    snprintf(path, sizeof path, "%s/stages/%02X.tmj", folder, id);
     bool ok = file_write(path, &b, err, n);
     bytes_free(&b);
-    if (!ok) return false;
+    return ok;
+    #undef s
+}
+static bool stage_export(const char *folder, const Theme *themes, int id, char *err, size_t n) {
+    static StageMap s;
+    const FieldHeader *h = (const FieldHeader *)(rom + stage_header_at(rom, id));
+    const u8 *palettes = s.info + 0x102;
+    u16 tile[1024];
+    char path[PATH];
+    bool ok;
+    stage_unpack(id, &s);
+    stage_tiles(&s, tile);
+    snprintf(path, sizeof path, "%s/stages/%02X.tmj", folder, id);
+    TRY(stage_file(path, h, &s, "tiles", NULL, err, n));
 
     /* the picture: backdrop, then the map */
     Picture p = picture_new(512, 512);
@@ -525,7 +537,7 @@ static bool stage_build(const char *folder, int id, Image *m, Usage *u, Bytes *p
     static Stage s;
     char path[PATH];
     JsonFile f;
-    snprintf(path, sizeof path, "%s/stages/%02X.tmj", folder, id);
+    layered_path(path, folder, "stages/%02X.tmj", id);
     TRY(json_read(path, &f, err, n));
     bool ok = stage_parse(&f, &s, u, err, n);
     json_free(&f);
@@ -684,7 +696,7 @@ static bool sheet_parse(const char *folder, const Asset *a, const JsonFile *f, B
 
     char path[PATH];
     Picture p;
-    snprintf(path, sizeof path, "%s/%s.png", folder, a->name);
+    layered_path(path, folder, "%s.png", a->name);
     TRY(png_read(path, &p, err, n));
     TRY(not_larger(&p, path, SHEET_WIDE, sheet_height(&s), err, n));
     bool ok = true;
@@ -735,7 +747,7 @@ static bool sheet_parse(const char *folder, const Asset *a, const JsonFile *f, B
 static bool sheet_build(const char *folder, const Asset *a, Bytes *out, char *err, size_t n) {
     char path[PATH];
     JsonFile f;
-    snprintf(path, sizeof path, "%s/%s.json", folder, a->name);
+    layered_path(path, folder, "%s.json", a->name);
     TRY(json_read(path, &f, err, n));
     bool ok = sheet_parse(folder, a, &f, out, err, n);
     json_free(&f);
@@ -922,7 +934,7 @@ static bool far_read(const JsonFile *f, Image *m, char *err, size_t n) {
 static bool numbers_build(const char *folder, int file, Image *m, char *err, size_t n) {
     char path[PATH];
     JsonFile f;
-    snprintf(path, sizeof path, "%s/%s.json", folder, file_name[file]);
+    layered_path(path, folder, "%s.json", file_name[file]);
     TRY(json_read(path, &f, err, n));
     bool ok = true;
     for (int i = 0; ok && i < asset_count; i++) if (file_of(&assets[i]) == file) ok = entry_read(&f, &assets[i], json_get(f.root, assets[i].name), m, err, n);
@@ -938,6 +950,7 @@ static const char *const folders[] = { "", "/graphics", "/themes", "/stages", "/
 bool assets_export(const char *folder, char *err, size_t n) {
     char path[PATH];
     if (strlen(folder) > 1000) return fail(err, n, "The name of the folder is too long.");
+    files_in_bulk = true;
     for (size_t i = 0; i < sizeof folders / sizeof *folders; i++) {
         snprintf(path, sizeof path, "%s%s", folder, folders[i]);
         if (!folder_create(path)) return fail(err, n, "The folder %s cannot be made.", path);
@@ -961,6 +974,7 @@ bool assets_export(const char *folder, char *err, size_t n) {
         if (a->kind == A_MAP) ok = stage_export(folder, themes, strtol(a->name + strlen("stages/"), NULL, 16), err, n);
     }
     ok = ok && sound_export(folder, err, n);
+    files_in_bulk = false;
     free(themes); free(u);
     return ok;
 }
@@ -1022,13 +1036,62 @@ static bool blobs_place(Image *m, Blob *blob, int count, char *err, size_t n) {
     return true;
 }
 
-bool assets_build(const char *folder, const char *pak, char *err, size_t n) {
+/* so many bytes in a row that nothing uses, in from..to; 0 = there are none */
+static u32 room_for(const Image *m, u32 from, u32 to, size_t size) {
+    static u16 far[65536];
+    static u8 fixed[ROM_SIZE];
+    memcpy(fixed, m->have, sizeof fixed);
+    for (int i = 0, k = far_indices(far); i < k; i++) fixed[rom_offset(0x808E05 + far[i])] = 1;
+    for (int l = 0; l < loose_count; l++) for (int i = 0; i < loose[l].count; i++) fixed[loose[l].at + i * loose[l].step] = 1;
+    for (int i = 0; i < asset_count; i++) if (assets[i].kind == A_BLANK) memset(fixed + assets[i].at, 1, assets[i].size);
+    size_t run = 0;
+    for (u32 at = to; at-- > from; ) if ((run = fixed[at] ? 0 : run + 1) == size) return at;
+    return 0;
+}
+
+/* Stages for the ids that the game has none for: only mods have them. Their headers go into free places of bank $81. */
+bool stage_spare(int id) {
+    char name[20];
+    snprintf(name, sizeof name, "stages/%02X", id);
+    return id >= 0 && id < FIELD_COUNT && !asset_find(A_MAP, name);
+}
+typedef struct { bool there; FieldHeader header; Bytes packed; } Extra;
+static bool extra_parse(const char *folder, int id, Extra *e, Usage *u, char *err, size_t n) {
+    static Stage s;
+    char path[LAYER_NAME];
+    JsonFile f;
+    layered_path(path, folder, "stages/%02X.tmj", id);
+    if (!stage_spare(id) || !file_exists(path)) return true;
+    TRY(json_read(path, &f, err, n));
+    bool ok = stage_parse(&f, &s, u, err, n);
+    json_free(&f);
+    if (!ok) return false;
+    e->there = true;
+    e->header = s.header;
+    lz_pack((const u8 *)&s.map, MAP_BYTES, &e->packed);
+    return true;
+}
+static bool stage_place(Image *m, int id, FieldHeader h, const Bytes *packed, char *err, size_t n) {
+    u32 map = room_for(m, 0, ROM_SIZE, packed->size), header;
+    if (map) image_put(m, map, packed->data, packed->size);
+    header = !map ? 0 : stage_spare(id) ? room_for(m, 0x8000, 0x10000, sizeof h) : stage_header_at(m->rom, id);
+    if (!header) return fail(err, n, "There is no room left for stage %02X (%zu bytes packed). Something else must become simpler.", id, packed->size);
+    u8 to[2];
+    put24(h.map, rom_address(map));
+    image_put(m, header, (const u8 *)&h, sizeof h);
+    put16(to, 0x8000 | (header & 0x7FFF));
+    if (stage_spare(id)) image_put(m, STAGE_LIST + 2 * id, to, 2);
+    return true;
+}
+
+static bool folder_image(const char *folder, Image *m, char *err, size_t n) {
     if (strlen(folder) > 1000) return fail(err, n, "The name of the folder is too long.");
-    Image *m = calloc(1, sizeof *m);
     Theme *themes = calloc(THEMES, sizeof *themes);
     Usage *u = calloc(1, sizeof *u);
     Blob *blob = calloc(asset_count, sizeof *blob);
     int count = 0;
+    static Extra extra[FIELD_COUNT];
+    memset(extra, 0, sizeof extra);
     bool ok = m && themes && u && blob;
     static const u8 zeros[8 * THEMES];
     image_put(m, THEME_LIST, zeros, sizeof zeros);
@@ -1040,6 +1103,7 @@ bool assets_build(const char *folder, const char *pak, char *err, size_t n) {
         blob[count].a = a;
         ok = stage_build(folder, strtol(a->name + strlen("stages/"), NULL, 16), m, u, &blob[count++].data, err, n);
     }
+    for (int id = 0; ok && id < FIELD_COUNT; id++) ok = extra_parse(folder, id, &extra[id], u, err, n);
     for (int t = 0; ok && t < THEMES; t++) if (theme_file(t) == t) ok = theme_tiles_build(folder, &themes[t], u, t, err, n);
     for (int i = 0; ok && i < asset_count; i++) {
         const Asset *a = &assets[i];
@@ -1061,8 +1125,233 @@ bool assets_build(const char *folder, const char *pak, char *err, size_t n) {
             if (assets[k].kind == A_RECORD && asset_text(&assets[k], "sheet", name) && !strcmp(name, strchr(assets[i].name, '/') + 1))
                 put24(m->rom + assets[k].at + (assets[k].name[0] == 'm' ? 10 : 8), rom_address(assets[i].at));
         }
-    ok = ok && sound_build(folder, m, err, n) && blobs_place(m, blob, count, err, n) && image_check(m, err, n) && image_save(m, pak, err, n);
+    ok = ok && sound_build(folder, m, err, n) && blobs_place(m, blob, count, err, n);
+    for (int id = 0; id < FIELD_COUNT; id++) {
+        ok = ok && (!extra[id].there || stage_place(m, id, extra[id].header, &extra[id].packed, err, n));
+        bytes_free(&extra[id].packed);
+    }
+    ok = ok && image_check(m, err, n);
     for (int i = 0; i < count; i++) bytes_free(&blob[i].data);
-    free(blob); free(u); free(themes); free(m);
+    free(blob); free(u); free(themes);
     return ok;
 }
+
+bool assets_build(const char *folder, const char *pak, char *err, size_t n) {
+    Image *m = calloc(1, sizeof *m);
+    file_layers(NULL, 0);
+    bool ok = m && folder_image(folder, m, err, n) && image_save(m, pak, err, n);
+    free(m);
+    return ok;
+}
+bool assets_load_folder(const char *folder, const char *const *mods, int count, char *err, size_t n) {
+    Image *m = calloc(1, sizeof *m);
+    file_layers(mods, count);
+    bool ok = m && folder_image(folder, m, err, n);
+    file_layers(NULL, 0);
+    if (ok) image_use(m);
+    free(m);
+    return ok;
+}
+
+/* ================================================ stages one by one, for the editor (stage.h) ================================================ */
+
+static Theme *the_themes(void) {                         /* of the loaded assets, until others are loaded */
+    static Theme *themes;
+    static unsigned of;
+    if (!themes) themes = calloc(THEMES, sizeof *themes);
+    else if (of == images_used) return themes;
+    themes_unpack(themes);
+    of = images_used;
+    return themes;
+}
+static void doc_from_map(StageDoc *d, const FieldHeader *h, const StageMap *s) {
+    u16 tile[1024];
+    stage_tiles(s, tile);
+    d->header = *h;
+    memcpy(d->terrain, s->terrain, sizeof d->terrain);
+    memcpy(d->palettes, s->info + 0x102, sizeof d->palettes);
+    for (int i = 0; i < STAGE_CELLS; i++) {
+        u16 w = s->cell[i];
+        int row = (w >> 10 & 7) - 2;
+        d->art[i] = !w || row < 0 ? (Art){ 0 } : (Art){ tile[w & 0x3FF], ((s->info[0x102 + row] - 1) & 15) + 1,
+            (w & CELL_FRONT ? ART_FRONT : 0) | (w & CELL_FLIP_X ? ART_FLIP_X : 0) | (w & CELL_FLIP_Y ? ART_FLIP_Y : 0) };
+    }
+}
+static bool doc_to_map(const StageDoc *d, StageMap *s, char *err, size_t n) {
+    u8 used[THEME_TILES] = { 0 }, slot[16] = { 0 };
+    int palettes = 0, count = 0, rank[THEME_TILES], blank = -1;
+    static const u8 nothing[32];
+    const Theme *t = &the_themes()[d->header.theme % THEMES];
+    memset(s, 0, sizeof *s);
+    memcpy(s->terrain, d->terrain, sizeof s->terrain);
+    u8 *list = s->info + 0x102, wanted[16] = { 0 };
+    for (int i = 0; i < STAGE_CELLS; i++) wanted[d->art[i].palette & 15] = 1;
+    for (int i = 0; i < BLOCKS; i++) {
+        int p = d->palettes[i] & 15;
+        if (p && wanted[p] && !slot[p]) { list[i] = p; slot[p] = i + 1; }
+    }
+    for (int i = 0; i < STAGE_CELLS; i++) {
+        const Art *a = &d->art[i];
+        if (!a->palette) continue;
+        if (!slot[a->palette & 15]) {
+            while (palettes < BLOCKS && list[palettes]) palettes++;
+            if (palettes == BLOCKS) return fail(err, n, "Too many colours: a stage can use %d of its theme's palettes at once, and this one needs more. Use fewer kinds of blocks and decoration.", BLOCKS);
+            list[palettes] = a->palette;
+            slot[a->palette & 15] = palettes + 1;
+        }
+        used[a->tile % THEME_TILES] = 1;
+    }
+    for (int i = 0; i < BLOCKS; i++) if (!list[i]) list[i] = d->palettes[i] ? d->palettes[i] : 1;
+    for (int i = 0; i < THEME_TILES && blank < 0; i++) if (!memcmp(t->tile[i], nothing, 32)) blank = i;       /* the first in the list is what empty cells show */
+    for (int i = 0; i < blank; i++) if (used[i]) return fail(err, n, "Tile %d of the theme cannot be used in a stage.", i);
+    used[blank < 0 ? 0 : blank] = 1;
+    for (int i = 0; i < THEME_TILES; i++) if (used[i]) { rank[i] = count++; s->info[2 + i / 8] |= 1 << (i & 7); }
+    if (count > 1000) return fail(err, n, "Too many different tiles: %d, and about 900 are the most.", count);
+    put16(s->info, count);
+    for (int i = 0; i < STAGE_CELLS; i++) {
+        const Art *a = &d->art[i];
+        if (a->palette) s->cell[i] = rank[a->tile % THEME_TILES] | (slot[a->palette & 15] + 1) << 10 | (a->flags & ART_FRONT ? CELL_FRONT : 0)
+                                     | (a->flags & ART_FLIP_X ? CELL_FLIP_X : 0) | (a->flags & ART_FLIP_Y ? CELL_FLIP_Y : 0);
+    }
+    return true;
+}
+bool stage_from_game(int id, StageDoc *d) {
+    static StageMap s;
+    stage_free(d);
+    if (stage_spare(id) && stage_header_at(rom, id) == stage_header_at(rom, 0)) return false;
+    stage_unpack(id, &s);
+    doc_from_map(d, (const FieldHeader *)(rom + stage_header_at(rom, id)), &s);
+    return true;
+}
+bool stage_read(const char *path, StageDoc *d, char *err, size_t n) {
+    static Stage s;
+    static Usage u;
+    JsonFile f;
+    TRY(json_read(path, &f, err, n));
+    bool ok = stage_parse(&f, &s, &u, err, n);
+    if (ok) {
+        stage_free(d);
+        doc_from_map(d, &s.header, &s.map);
+        const char *notes = property_text(&f, "editor");
+        if (*notes && (d->notes = malloc(strlen(notes) + 1))) strcpy(d->notes, notes);
+    }
+    json_free(&f);
+    return ok;
+}
+bool stage_write(const char *path, const StageDoc *d, char *err, size_t n) {
+    static StageMap s;
+    return doc_to_map(d, &s, err, n) && stage_file(path, &d->header, &s, "../../../assets/stages/tiles", d->notes, err, n);
+}
+void stage_free(StageDoc *d) { free(d->notes); d->notes = NULL; }
+
+/* The stage in a copy of everything, and that is checked as a whole */
+static bool doc_image(const StageDoc *d, int id, Image *m, char *err, size_t n) {
+    static StageMap s;
+    Bytes packed = { 0 };
+    FieldHeader h = d->header;
+    if (!image_loaded(m)) return fail(err, n, "There is no game yet.");
+    TRY(doc_to_map(d, &s, err, n));
+    lz_pack((const u8 *)&s, MAP_BYTES, &packed);
+    bool ok = stage_place(m, id, h, &packed, err, n) && image_check(m, err, n);
+    bytes_free(&packed);
+    return ok;
+}
+bool stage_check(const StageDoc *d, char *err, size_t n) {
+    Image *m = malloc(sizeof *m);
+    bool ok = m && doc_image(d, 0, m, err, n);
+    free(m);
+    return ok;
+}
+static Image *before_put;
+bool stage_put(const StageDoc *d, int id, char *err, size_t n) {
+    Image *m = malloc(sizeof *m);
+    bool ok = m && doc_image(d, id, m, err, n);
+    if (ok) {
+        if (!before_put && (before_put = malloc(sizeof *before_put))) image_loaded(before_put);
+        image_use(m);
+        images_used--;                                   /* the themes are still the same */
+        if (before_put) image_keep(before_put);          /* the next one is put into the game as it was */
+    }
+    free(m);
+    return ok;
+}
+void stage_undo_put(void) {
+    if (!before_put) return;
+    image_use(before_put);
+    images_used--;
+    free(before_put);
+    before_put = NULL;
+}
+
+/* ---- pictures ---- */
+static u32 shown(u16 c) { return 0xFF000000 | rgb(c); }
+void stage_theme(int theme, StageTheme *out) {
+    const Theme *t = &the_themes()[theme % THEMES];
+    for (int p = 0; p < ROWS; p++) for (int i = 0; i < 16; i++) out->argb[p][i] = i ? shown(t->colour[p][i]) : 0;
+    for (int k = 0; k < THEME_TILES; k++)
+        for (int i = 0; i < 64; i++) {
+            const u8 *row = t->tile[k] + i / 8 * 2;
+            int bit = 7 - i % 8;
+            out->pixel[k][i] = (row[0] >> bit & 1) | (row[1] >> bit & 1) << 1 | (row[16] >> bit & 1) << 2 | (row[17] >> bit & 1) << 3;
+        }
+    u16 colour[16];
+    palette_of(rom, "backdrop", colour);
+    u32 backdrop = rom_offset(get24(rom + 0x645B + 4 * (theme % THEMES)));
+    for (int y = 0; y < 224; y++)
+        for (int x = 0; x < 512; x++) {
+            int bx = x % 256 / 8, by = y / 8, k = bx / 16 * 448 + by * 16 + bx % 16, bit = 7 - x % 8;
+            const u8 *row = rom + (backdrop + 32 * k) % ROM_SIZE + y % 8 * 2;
+            out->backdrop[y][x] = shown(colour[(row[0] >> bit & 1) | (row[1] >> bit & 1) << 1 | (row[16] >> bit & 1) << 2 | (row[17] >> bit & 1) << 3]);
+        }
+}
+static void picture_tile(StagePicture *p, int x, int y, const u8 *tile, const u16 *colour, bool fx, bool fy) {
+    for (int i = 0; i < 64; i++) {
+        const u8 *row = tile + i / 8 * 2;
+        int bit = 7 - i % 8, c = (row[0] >> bit & 1) | (row[1] >> bit & 1) << 1 | (row[16] >> bit & 1) << 2 | (row[17] >> bit & 1) << 3;
+        int to_x = x + (fx ? 7 - i % 8 : i % 8), to_y = y + (fy ? 7 - i / 8 : i / 8);
+        if (c && to_x >= 0 && to_y >= 0 && to_x < p->w && to_y < p->h) p->argb[to_y * p->w + to_x] = shown(colour[c]);
+    }
+}
+bool stage_picture(bool mover, int class, int frame, StagePicture *p) {
+    u32 at = mover ? 0x10000 | get16(rom + MOVER_LIST + 2 * (class & 63)) % 0x8000 : 0x8000 | get16(rom + OBJECT_LIST + 2 * (class & 63)) % 0x8000;
+    u32 sheet = get24(rom + at + (mover ? 10 : 8));
+    Sheet s;
+    *p = (StagePicture){ 0 };
+    if (!(sheet & 0x8000) || !sheet_open(rom, NULL, rom_offset(sheet), &s) || !s.frame_count) return false;
+    int choice = rom[at + (mover ? 13 : 11)] >> 4;     /* a second set of colours for the same animal */
+    if (frame < 0) frame = mover ? rom[at + 14] : 0;  /* the one it begins with */
+    frame %= (int)s.frame_count;
+    u32 list = s.frames + get16(rom + s.frames + 2 + 4 * frame);
+    int count = get16(rom + s.frames + 4 + 4 * frame) & 0x7FFF, left = 999, top = 999, right = -999, bottom = -999;
+    u16 colour[8 * 16] = { 0 };
+    for (u32 i = 0; i < 16 * s.palette; i++) colour[i] = get16(rom + s.at + 6 + 2 * i) & 0x7FFF;
+    if (!s.palette) palette_of(rom, "girl", colour);
+    for (int i = 0; i < count; i++) {
+        const u8 *q = rom + list + 6 * i;
+        int x = (s16)get16(q), y = (s16)get16(q + 2), size = get16(q + 4) & PIECE_BIG ? 16 : 8;
+        if (x < -128 || y < -128 || x > 128 || y > 128) continue;
+        left = x < left ? x : left; top = y < top ? y : top;
+        right = x + size > right ? x + size : right; bottom = y + size > bottom ? y + size : bottom;
+    }
+    if (left > right) return false;
+    *p = (StagePicture){ right - left, bottom - top, -left, -top, calloc((right - left) * (bottom - top), sizeof(u32)) };
+    for (int i = count - 1; p->argb && i >= 0; i--) {
+        const u8 *q = rom + list + 6 * i;
+        int x = (s16)get16(q), y = (s16)get16(q + 2), attr = get16(q + 4), size = attr & PIECE_BIG ? 2 : 1;
+        bool fx = attr & 0x4000, fy = attr & 0x8000;
+        for (int k = 0; k < size * size; k++) {
+            int tx = k % 2, ty = k / 2, tile = attr & PIECE_BIG ? (attr & 0x1FF) + (fx ? 1 - tx : tx) + 2 * (fy ? 1 - ty : ty) : 4 * (int)s.big + (attr & 0x1FF);
+            if (tile < (int)(4 * s.big + s.small))
+                picture_tile(p, x - left + 8 * tx, y - top + 8 * ty, rom + s.at + 6 + 32 * s.palette + 32 * tile, colour + 16 * (((attr >> 9 & 7) + choice) % (s.palette ? s.palette : 1)), fx, fy);
+        }
+    }
+    return p->argb;
+}
+bool stage_girl(StagePicture *p) {                       /* standing, 24 x 32: four rows of three tiles in $8F:8000 */
+    u16 colour[16];
+    palette_of(rom, "girl", colour);
+    *p = (StagePicture){ 24, 32, 12, 18, calloc(24 * 32, sizeof(u32)) };
+    for (int i = 0; p->argb && i < 12; i++) picture_tile(p, i % 3 * 8, i / 3 * 8, rom + rom_offset(0x8F8000) + 32 * i, colour, false, false);
+    return p->argb;
+}
+const char *stage_class_name(bool mover, int class) { return class_name(rom, mover, class & 63); }

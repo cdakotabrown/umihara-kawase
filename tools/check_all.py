@@ -128,7 +128,7 @@ def jobs():
     if os.path.exists(WINDOW):
         # time and displays measure how even the pictures and the sound come: they get the machine to themselves, as far as this program can give it
         every = subprocess.run(py(F, "--groups"), capture_output=True, text=True).stdout.split()
-        for g in pick([g for g in every if g in ("start", "play")], every):
+        for g in pick([g for g in every if g in ("start", "play", "editor")], every):
             alone = g in ("time", "displays")
             found.append(Job("window: " + g, py(F, "--program", WINDOW, "--out", os.path.join(OUT, "window"), "--group", g, "--jobs", 2), width=args.jobs if alone else 2))
 

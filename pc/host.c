@@ -72,6 +72,10 @@ static struct {
     u8 pad2_there;
 } replay;
 
+int host_field_alone = -1;
+void (*host_on_field_over)(bool cleared);
+void host_field_over(bool cleared) { if (!replay.on && host_on_field_over) host_on_field_over(cleared); }
+
 static void replay_fail(void);
 void host_busy(void) {
     if (host_parity || ++turns <= host_most_turns || !in_task) return;

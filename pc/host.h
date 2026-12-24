@@ -8,6 +8,7 @@
 extern u32 *ppu_fb;                       /* 256 x 224 XRGB to draw into, NULL = do not draw */
 extern bool host_parity;                  /* pads and time come from a log of the real game (parity.h) */
 extern unsigned long host_yields;         /* logic frames finished by the game's task */
+extern void (*host_on_field_over)(bool cleared);      /* host_field_alone (c/game.h): an attempt has ended */
 
 void host_load_image(const u8 *image, size_t size);   /* fills rom[] from a raw 1 MiB LoROM image; else use assets_load */
 void host_init(const u8 *image, size_t size);         /* the same if image is not NULL */

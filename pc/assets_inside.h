@@ -27,6 +27,10 @@ typedef struct { u8 rom[ROM_SIZE], have[ROM_SIZE]; u8 angle[65536], angle_known[
 void image_put(Image *m, u32 at, const u8 *data, size_t size);
 bool image_check(const Image *m, char *err, size_t n);           /* everything the game relies on; the sentence says what is wrong */
 bool image_save(const Image *m, const char *pak, char *err, size_t n);
+void image_use(const Image *m);                                  /* into rom[]; it has been checked */
+bool image_loaded(Image *m);                                     /* what image_use was given last; false: nothing */
+void image_keep(const Image *m);                                 /* let image_loaded give this one */
+extern unsigned images_used;                                     /* how many so far */
 int  far_indices(u16 out[65536]);
 
 static inline u32 rom_offset(u32 address) { return (address >> 16 & 0x1F) << 15 | (address & 0x7FFF); }

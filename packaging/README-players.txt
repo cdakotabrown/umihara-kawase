@@ -16,9 +16,9 @@ Linux     tar xf umihara-linux.tar.gz, then start umihara/umihara
           Fedora 35 and newer. Nothing else has to be installed.
 
 At the first start, drop your ROM file (.sfc or .smc, unpacked) on the window, or
-press Enter to choose it. The program takes what it needs from it into a file
-umihara.pak and does not need the ROM again. To play on another computer, copy
-umihara.pak along with the program.
+press Enter to choose it. The program writes what it needs from it into the folder
+"assets" and does not need the ROM again. To play on another computer, copy that
+folder along with the program.
 
 
 PLAYING
@@ -48,8 +48,17 @@ in. A hooked creature gets dizzy; reel it in and it goes into the rucksack.
   reset (asks first)      F9
 
 The program saves at each new field and when you close it, and offers to go on there.
-Prefer it as on the console, without a wide view, retry or shorter waits? Menu, Game,
+Prefer it as on the console, without a wide view, retry or rewind? Menu, Game,
 Play style: Original.
+
+Build your own stages: menu, Extras, Stage editor. Drag blocks, ladders and creatures
+into the stage, drop Umihara where you like, and she plays from there. Esc brings you
+back.
+
+Change the game: "assets" holds its pictures, sounds and stages as ordinary files.
+Copy one into a folder of your own in "mods", under the same name, and change the
+copy, for instance mods/Red girl/graphics/girl.png. Menu, Extras, Mods turns mods
+on and off.
 
 Everything can be changed in the menu: keys, buttons, a wider picture, scaling, sound
 and more. A second controller does the same as the first, for taking turns.
@@ -60,12 +69,13 @@ YOUR FILES
 They are next to the program, or in your user folder if the program's folder cannot
 be written to (menu, Extras, "Open the folder with your files").
 
-  umihara.pak     what was taken from your ROM. Please do not pass it on: it
+  assets/         what was taken from your ROM. Please do not pass it on: it
                   belongs to the game's makers, just like the ROM
+  mods/           your changes and your own stages
   umihara.srm     the cartridge's battery memory: your recordings
                   (.bak: the copy from the last start)
   umihara.ini     settings
-  states/  screenshots/  export/
+  states/  screenshots/
 
 
 IF SOMETHING IS WRONG

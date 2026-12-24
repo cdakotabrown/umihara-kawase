@@ -726,6 +726,27 @@ static void game_finished(void) {
     game_over_screen();                               /* also enters the score, probably */
 }
 
+/* Not in the original: host_field_alone (game.h) */
+static void play_alone(bool played) {
+    for (;;) {
+        if (!played) {
+            screen_off();
+            game_flags = GAME_RUNNING;
+            RAM16(0x0257) = 0;
+            RAM16(0x0259) = START_LIVES << 8;
+            time_left = GAME_SECONDS;
+            RAM16(0x0262) = 0xFFFF;                   /* run_pos (replay.c): nothing is recorded */
+            stage_id = host_field_alone;
+            video_reset();
+            stage_objects_load();
+            music_start_song(stage_word(STAGE_MUSIC));
+            play_stage();
+        }
+        played = false;
+        host_field_over(stage_flags & STAGE_CLEARED);
+    }
+}
+
 /* $8084DF: task 0 */
 static void main_loop(bool on_title);
 void main_task(void) {
@@ -733,6 +754,7 @@ void main_task(void) {
     RAM16(0x0254) = 0x6158;
     in_bank_0 = false;
     ppu_init();
+    if (host_field_alone >= 0) play_alone(false);
     logo_screen();
     ppu_init();
     stage_id = 0;
@@ -763,6 +785,7 @@ void task_resume(ResumePoint at) {
     if (at == RESUME_STAGE || at == RESUME_PAUSE) {
         u16 kind = game_flags;                        /* tells who called play_stage */
         stage_run(at == RESUME_PAUSE);
+        if (host_field_alone >= 0) play_alone(true);
         if (!(kind & GAME_REPLAY)) play_fields(true);
         else if (!(kind & GAME_DEMO)) {
             u16 stage;

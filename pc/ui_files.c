@@ -122,6 +122,36 @@ bool files_find_roms(const char *folder, void (*each)(const char *path)) {
     return any;
 }
 
+static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+bool files_folders(const char *folder, void (*each)(const char *name)) {
+    char *names[256];
+    int count = 0;
+#ifdef _WIN32
+    char pattern[1200], name[MAX_PATH * 3];
+    WIN32_FIND_DATAW e;
+    snprintf(pattern, sizeof pattern, "%s*", folder);
+    HANDLE d = FindFirstFileW(wide(pattern, 0), &e);
+    if (d == INVALID_HANDLE_VALUE) return false;
+    do if (e.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY && WideCharToMultiByte(CP_UTF8, 0, e.cFileName, -1, name, sizeof name, NULL, NULL) && *name != '.' && count < 256)
+        names[count++] = SDL_strdup(name);
+    while (FindNextFileW(d, &e));
+    FindClose(d);
+#else
+    char path[1400];
+    struct stat s;
+    DIR *d = opendir(folder);
+    if (!d) return false;
+    for (struct dirent *e; (e = readdir(d)) && count < 256; ) {
+        snprintf(path, sizeof path, "%s%s", folder, e->d_name);
+        if (*e->d_name != '.' && !stat(path, &s) && S_ISDIR(s.st_mode)) names[count++] = SDL_strdup(e->d_name);
+    }
+    closedir(d);
+#endif
+    qsort(names, count, sizeof *names, by_name);
+    for (int i = 0; i < count; i++) { each(names[i]); SDL_free(names[i]); }
+    return true;
+}
+
 /* ---- "open file", in a thread of its own so that the window stays alive ---- */
 static SDL_atomic_t dialog_state;
 static char dialog_path[1024];

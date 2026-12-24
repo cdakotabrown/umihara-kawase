@@ -4,12 +4,12 @@
 Both hold the program, a README for players and the licences of the code that is not ours, and nothing else. Before writing
 "ok" this checks: only files of the list below; nothing of the ROM (rom_check.py: therefore a ROM is needed to make
 packages); no path of this computer; the exe imports only DLLs of Windows, the Linux program only glibc 2.34 or older; both
-programs, unpacked into a folder with a space and an accent, import the ROM and then play from umihara.pak alone, with the
+programs, unpacked into a folder with a space and an accent, import the ROM and then play from the folder "assets" alone, with the
 same result (the exe under Wine, if there is one).
 
 The Linux program is built by CMakeLists.txt with a static SDL2, whose source CMake downloads the first time; the exe by
 `make windows` (toolchain and SDL2 as described in the Makefile)."""
-import argparse, glob, gzip, io, os, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
+import argparse, hashlib, glob, gzip, io, os, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
@@ -148,7 +148,7 @@ def play(name, command, folder, env, actions):
 
 
 def try_out(tar_path, zip_path, rom):
-    """as a player would, but without a window: unpack, start with the ROM; then the program and its umihara.pak in another
+    """as a player would, but without a window: unpack, start with the ROM; then the program and its folder "assets" in another
     folder, no ROM anywhere: through the menus into the first field and on. The memory must be the same on both systems"""
     actions = ",".join("%d:key=Return" % t for t in range(300, 1000, 60)) + ",1100:key+Right,1200:key-Right,1300:key=X,1400:memory,1400:quit"
     memories = {}
@@ -170,18 +170,19 @@ def try_out(tar_path, zip_path, rom):
             play(name, wine + [os.path.join(first, program), copy], first, env, "300:quit")
             os.unlink(copy)
             os.mkdir(second)
-            for f in (program, "umihara.pak"):
-                if not os.path.exists(os.path.join(first, f)):
-                    fail("%s: no %s in the program's folder" % (name, f))
-                shutil.copy(os.path.join(first, f), second)
+            if not os.path.exists(os.path.join(first, "assets", "fixed.json")):
+                fail("%s: no assets/ in the program's folder" % name)
+            shutil.copy(os.path.join(first, program), second)
+            shutil.copytree(os.path.join(first, "assets"), os.path.join(second, "assets"))
             text = play(name, wine + [os.path.join(second, program)], second, env, actions)
             found = re.search(r"memory: (\w+)", text)
             if not found or "start screen" in text:
-                fail("%s: does not play from umihara.pak:\n%s" % (name, text[-2000:]))
-            memories[name] = found.group(1), open(os.path.join(second, "umihara.pak"), "rb").read()
-            print("%s: made umihara.pak from the ROM; elsewhere, without the ROM, played 1400 frames (memory %s)" % (name, found.group(1)))
+                fail("%s: does not play from assets/:\n%s" % (name, text[-2000:]))
+            files = sorted(os.path.join(at, f) for at, _, names in os.walk(os.path.join(second, "assets")) for f in names)
+            memories[name] = found.group(1), tuple((os.path.basename(f), hashlib.sha1(open(f, "rb").read()).hexdigest()) for f in files)
+            print("%s: wrote %d files from the ROM; elsewhere, without the ROM, played 1400 frames (memory %s)" % (name, len(files), found.group(1)))
     if len(set(memories.values())) > 1:
-        fail("not the same umihara.pak or memory on both systems")
+        fail("not the same files or memory on both systems")
 
 
 def main():

@@ -4,7 +4,7 @@
  *   umihara [ROM or umihara.pak] [--fullscreen] [--folder PATH] [--import ROM PAK] [--export PAK FOLDER] [--build FOLDER PAK]
  *
  * For tests (tools/check_frontend.py), environment variables: UMI_ACTIONS="tick:action,..." (see script_action), UMI_FAST=1 no
- * waiting, UMI_NEW=1 no offer to go on with the last game, UMI_LOG=1 prints what the player is told. A tick is one picture shown, of the
+ * waiting, UMI_NEW=1 no offer to go on with the last game, UMI_PAK=1 plays from umihara.pak without unpacking it, UMI_LOG=1 prints what the player is told. A tick is one picture shown, of the
  * game or of the menu. */
 #define SDL_MAIN_HANDLED
 #include <math.h>
@@ -260,7 +260,7 @@ static void take_test_shot(void) {
 
 static uint64_t next_picture;
 static bool by_display;                               /* the display's own rhythm is close enough to follow */
-static int refresh_rate, refreshes;                   /* per second; per picture, if by_display */
+static int refresh_rate;
 static double lately_late;                            /* the most a picture was late in the last seconds, in ms: for the log */
 static double imagined_display;                       /* for tests, UMI_DISPLAY=Hz: presenting waits like a display of this rate */
 
@@ -273,9 +273,9 @@ static void look_at_display(void) {
     bool wait = settings.vsync && !testing_fast && (refresh_rate == 0 || refresh_rate >= 59);
     bool waits = (!SDL_RenderSetVSync(renderer, wait) || imagined_display) && wait;
     if (!waits) imagined_display = 0;
-    /* one refresh per picture, or 2, 3, 4 of them on a display of 120, 180 or 240 Hz; those may call themselves 1 less, too */
-    refreshes = (refresh_rate + 1) / 60;
-    by_display = waits && refreshes >= 1 && refreshes <= 4 && refresh_rate >= refreshes * 60 - 1 && refresh_rate <= refreshes * 60;
+    /* Faster displays do not set the pace, not even at 120 or 240 Hz: showing each picture 2 or 4 times to follow them came late again and
+     * again on a real one of 239 Hz, and pictures were left out */
+    by_display = waits && (refresh_rate == 59 || refresh_rate == 60);
     if (test_log) {
         SDL_RendererInfo info = { 0 };
         SDL_GetRendererInfo(renderer, &info);
@@ -485,6 +485,7 @@ static void settings_write(void) {
     if (!settings_save(player_path("umihara.ini"))) say("The settings cannot be saved: umihara.ini is not writable");
 }
 void window_request_reset(void) { host_reset(); say("Reset"); }
+static unsigned long left_out;                        /* pictures not shown because of that */
 static bool at_checkpoint, quitting;                  /* the only moment for states; the window was closed at another */
 static bool offering;                                 /* asking whether to go on with the last game: closed now, it asks again next time */
 static void stopped_here(void) {
@@ -492,11 +493,12 @@ static void stopped_here(void) {
     if (settings.stopped != kept) { settings.stopped = kept; settings_changed = true; }
 }
 static _Noreturn void leave(int code) {
-    if (at_checkpoint && !offering) stopped_here();
+    editor_leaving(at_checkpoint);
+    if (at_checkpoint && !offering && !editor_busy()) stopped_here();
     state_settle();                                   /* in the middle of rewinding, the present recordings are elsewhere */
     sram_save(true);
     settings_write();
-    if (test_log) printf("%lu end: sound gaps %lu, waiting %.0f of %d, at most %d\n", tick, audio_gaps, audio_level, audio_target, audio_most);
+    if (test_log) printf("%lu end: sound gaps %lu, waiting %.0f of %d, at most %d, pictures left out %lu\n", tick, audio_gaps, audio_level, audio_target, audio_most, left_out);
     fflush(stdout);
     SDL_Quit();
     exit(code);
@@ -514,6 +516,7 @@ static void mouse_at(int x, int y) {
     SDL_GetRendererOutputSize(renderer, &ow, &oh);
     mouse_x = (x + 0.5) * ow / (w ? w : 1); mouse_y = (y + 0.5) * oh / (h ? h : 1);
 }
+bool (*window_event_hook)(const SDL_Event *);
 static void script(void);
 void window_events(void) {
     SDL_Event e;
@@ -538,7 +541,7 @@ void window_events(void) {
             }
             break;
         case SDL_RENDER_TARGETS_RESET: free_texture(&scaled); break;
-        case SDL_RENDER_DEVICE_RESET: free_textures(); ui_draw_reset(); menu_draw_reset(); break;
+        case SDL_RENDER_DEVICE_RESET: free_textures(); ui_draw_reset(); menu_draw_reset(); editor_draw_reset(); break;
         case SDL_AUDIODEVICEREMOVED:
             if (!e.adevice.iscapture && e.adevice.which == audio) { SDL_CloseAudioDevice(audio); audio = 0; audio_running = false; audio_retry = 0; }
             break;
@@ -558,9 +561,10 @@ void window_events(void) {
             else if (!e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F11 && input_nav_mode) window_toggle_fullscreen();
             break;
         }
+        if (window_event_hook && window_event_hook(&e)) continue;
         input_event(&e);
     }
-    bool show = input_nav_mode ? !input_last_was_pad() || SDL_GetTicks() - mouse_seen < 2000 : SDL_GetTicks() - mouse_seen < 2000;
+    bool show = window_event_hook ? true : input_nav_mode ? !input_last_was_pad() || SDL_GetTicks() - mouse_seen < 2000 : SDL_GetTicks() - mouse_seen < 2000;
     if (SDL_ShowCursor(SDL_QUERY) != show) SDL_ShowCursor(show);
 }
 static void present(void) {
@@ -570,16 +574,14 @@ static void present(void) {
     uint64_t next = ceil(SDL_GetPerformanceCounter() / refresh) * refresh;
     while (SDL_GetPerformanceCounter() < next) if (next - SDL_GetPerformanceCounter() > second / 400) SDL_Delay(1);
 }
-static void draw_picture(void);
 static int refreshes_missed;                          /* a display that sets the pace went on without us so many times */
 void window_show(bool in_menu) {
     static uint64_t last;
     tick++;
     if (!minimised) { take_test_shot(); present(); }
-    if (by_display && !in_menu && !minimised) for (int i = 1; i < refreshes; i++) { draw_picture(); present(); }
     uint64_t now = SDL_GetPerformanceCounter();
     if (by_display && !in_menu && last) {
-        int missed = (now - last) * (double)refresh_rate / refreshes / SDL_GetPerformanceFrequency() - 0.5;
+        int missed = (now - last) * (double)refresh_rate / SDL_GetPerformanceFrequency() - 0.5;
         refreshes_missed = refreshes_missed + missed > 2 ? 2 : refreshes_missed + missed;
     }
     last = in_menu || minimised ? 0 : now;
@@ -588,14 +590,15 @@ void window_show(bool in_menu) {
 
 /* ================================================ the game's frames ================================================ */
 
-static bool frozen, rewinding, fast, hurried;          /* hurried: fast without being asked to */
+static bool frozen, rewinding, fast;
 
 static void draw_picture(void) {
     if (minimised) return;
     window_draw_game();
     if (rewinding) tag(10 * ui_unit, "◀◀", true);
     else if (frozen) tag(10 * ui_unit, "Frozen", true);
-    else if (fast && !hurried) tag(10 * ui_unit, "▶▶", true);
+    else if (fast) tag(10 * ui_unit, "▶▶", true);
+    if (editor_tag()) tag(10 * ui_unit, editor_tag(), false);
     if (*enhanced_clocks()) tag(10 * ui_unit, enhanced_clocks(), false);
     window_draw_message();
 }
@@ -608,6 +611,7 @@ u16 frontend_pad(int player) {
     /* The window has just lost the keyboard, or the controller is gone: this frame still runs, the checkpoint after it stops the game */
     if ((unfocused && settings.pause_unfocused) || input_pad_going()) return last[player];
     pad = enhanced_pad(player, pad);
+    if (player == 0) pad = editor_pad(pad);
     return last[player] = pad;
 }
 bool frontend_pad_connected(int player) { return player == 0 || input_pad_name(player); }
@@ -620,11 +624,11 @@ void frontend_frame(void) {
     window_events();
     if (ppu_fb) { picture_width = view_width; draw_picture(); window_show(false); } else tick++;
     sound_frame(!fast);
-    if (frames % 60 == 0) sram_save(false);
+    if (frames % 60 == 0 && !editor_busy()) sram_save(false);
     pace(fast ? settings.fast_speed : 1);
     view_update();
     bool skip = !fast && refreshes_missed > 0;        /* catch up: this frame without a picture, so without waiting for the display */
-    if (skip) refreshes_missed--;
+    if (skip) { refreshes_missed--; left_out++; }
     ppu_fb = (fast && frames % settings.fast_speed) || minimised || skip ? NULL : pixels;
 }
 
@@ -636,6 +640,7 @@ static void rumble(void) {                            /* sfx_pending: the effect
     if (effect == 7) input_rumble(35, 120);                       /* a catch */
 }
 static int hotkeys(void) {                            /* returns the menu page to open, -1 = none */
+    if (editor_busy()) { input_pressed(ACT_QUICK_SAVE); input_pressed(ACT_QUICK_LOAD); input_pressed(ACT_RESET); input_pressed(ACT_RETRY); return -1; }
     if (input_pressed(ACT_QUICK_SAVE)) state_save_slot(0);
     if (input_pressed(ACT_QUICK_LOAD)) state_load_slot(0);
     if (input_pressed(ACT_SCREENSHOT)) screenshot();
@@ -675,6 +680,7 @@ void frontend_checkpoint(void) {
     }
     enhanced_checkpoint();
     for (;;) {
+        if (editor_checkpoint()) { next_picture = SDL_GetPerformanceCounter(); interrupted = frozen = fast = rewinding = picture_old = at_checkpoint = false; return; }
         int page = hotkeys();
         if (page >= 0) {
             sound_quiet();
@@ -683,10 +689,10 @@ void frontend_checkpoint(void) {
             next_picture = SDL_GetPerformanceCounter();
             fast = rewinding = false;
             interrupted = true;
+            continue;                                 /* it may have asked for the stage editor */
         }
         rewinding = setting_now(&settings.rewind) && input_held(ACT_REWIND);
-        hurried = !rewinding && !(style_enhanced() && input_held(ACT_FAST)) && enhanced_hurry();
-        fast = hurried || (!rewinding && style_enhanced() && input_held(ACT_FAST));
+        fast = !rewinding && style_enhanced() && input_held(ACT_FAST);
         if (rewinding) enhanced_went_back(false);
         bool wait = unfocused && settings.pause_unfocused;
         if (rewinding && !state_rewind_step()) { if (!reached_end) say("This is as far back as it goes"); reached_end = true; }
@@ -720,6 +726,9 @@ static struct { unsigned long at; SDL_Scancode key; int button; } releases[32];
 static void push_key(SDL_Scancode key, bool down) {
     SDL_Event e = { .type = down ? SDL_KEYDOWN : SDL_KEYUP };
     e.key.state = down; e.key.keysym.scancode = key; e.key.keysym.sym = SDL_GetKeyFromScancode(key);
+    static bool ctrl;
+    if (key == SDL_SCANCODE_LCTRL) ctrl = down;
+    e.key.keysym.mod = ctrl ? KMOD_LCTRL : KMOD_NONE;
     SDL_PushEvent(&e);
 }
 static void push_mouse(int type, const char *at, int button) {
@@ -737,7 +746,7 @@ static void release_later(SDL_Scancode key, int button) {
 static int SDLCALL test_rumble(void *unused, Uint16 low, Uint16 high) { (void)unused; (void)high; printf("%lu rumble: %d\n", tick, low); return 0; }
 #endif
 /* key=NAME (tap) key+NAME key-NAME   pad+ pad- (plug in, pull out)   button=NAME button+NAME button-NAME   axis=NAME:-100..100
- * pad=1 pad=2 (the pad all of these are about)   pads (prints what the game gets)   line (the fishing line)   field (where the game is)
+ * pad=1 pad=2 (the pad all of these are about)   pads (prints what the game gets)   line (the fishing line)   field (where the game is)   water (its height)   ed:... (the stage editor, see editor_test)
  *   poke=ADDRESS:VALUE (a byte of the game's memory, hexadecimal)   stuck (as if the game's logic hung)   battery=N (the game writes its battery RAM)
  * tap=NAME (a button, down and up within one frame)   mouse=XxY click=XxY rightclick=XxY wheel=N   shot=FILE size=WxH drop=FILE   focus- focus+ minimise restore   noaudio   memory   quit */
 static void script_action(char *a) {
@@ -758,6 +767,8 @@ static void script_action(char *a) {
     else if (!strcmp(a, "stuck")) host_most_turns = 0;
     else if (!strncmp(a, "poke=", 5)) { unsigned at = 0, v = 0; if (sscanf(value, "%x:%x", &at, &v) == 2 && at < sizeof wram) wram[at] = v; }
     else if (!strcmp(a, "field")) printf("%lu field: %02X, frame %u, lives %02X, clock %u, state %s, speed %d\n", tick, stage_id, stage_frame, lives, time_left, state_moment(), fast);
+    else if (!strncmp(a, "ed:", 3)) { if (!editor_test(a + 3)) printf("%lu script: the editor cannot do %s\n", tick, a); }
+    else if (!strcmp(a, "water")) printf("%lu water: %u\n", tick, *(uint16_t *)&wram[0x0BBC]);
     else if (!strcmp(a, "line")) printf("%lu line: %s\n", tick, !(line.flags & LINE_OUT) ? "none" : line.flags & LINE_HOOKED ? "hooked" : "flying");
     else if (!strcmp(a, "pads")) printf("%lu pads: %04X %04X\n", tick, snes.joy[0], snes.joy[1]);
     else if (!strncmp(a, "battery=", 8)) for (int i = 0; i < (int)sizeof sram; i++) sram[i] = atoi(value) + i * 7;
@@ -830,6 +841,24 @@ static void script(void) {
 
 static char trouble[1200];                             /* why there is no game yet, for the start screen */
 
+static void unpacking(void) {                         /* some seconds on Windows, whose virus scanner looks at every file */
+    static uint32_t last;
+    static int files;
+    char text[80];
+    files++;
+    if (last && SDL_GetTicks() - last < 60) return;
+    last = SDL_GetTicks();
+    ui_begin(renderer);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    ui_text(0, ui_h / 2 - 24 * ui_unit, 19 * ui_unit, ui_w, UI_CENTRE, 0xFFF4F1E8, "Writing the game's files, only this once");
+    snprintf(text, sizeof text, "%d", files);
+    ui_text(0, ui_h / 2 + 6 * ui_unit, 15 * ui_unit, ui_w, UI_CENTRE, 0xFFA8B6C4, text);
+    if (test_log && files == 1) printf("%lu writing the files\n", tick);
+    take_test_shot();
+    SDL_RenderPresent(renderer);
+    SDL_PumpEvents();                                 /* the window lives; what comes is looked at afterwards */
+}
 static bool import_rom(const char *path) {
     size_t size;
     char *data = player_read(path, 8 << 20, &size);
@@ -842,35 +871,40 @@ static bool import_rom(const char *path) {
         snprintf(trouble, sizeof trouble, "This is a packed archive. Please unpack it first and give me the .sfc or .smc file inside.");
     else if (assets_is_pak((const u8 *)data, size)) ok = assets_load(path, trouble, sizeof trouble);
     else if (!folder_ok) snprintf(trouble, sizeof trouble, "I need a folder to write in, but %s is not writable. Move the program to a folder of your own.", player_folder);
-    else ok = assets_import((const u8 *)data, size, player_path("umihara.pak"), trouble, sizeof trouble)
-              && assets_load(player_path("umihara.pak"), trouble, sizeof trouble);
+    else ok = assets_load_rom((const u8 *)data, size, trouble, sizeof trouble)
+              && assets_unpack(trouble, sizeof trouble) && assets_read(trouble, sizeof trouble);
     free(data);
     return ok;
 }
 static bool imported;
 static void try_rom(const char *path) { if (!imported) imported = import_rom(path); }
 
-static bool load_pak(void) {                          /* true = ready; false with `trouble` empty = there is none */
+static bool load_files(void) {                        /* true = ready; false with `trouble` empty = there are none */
 #ifdef SPC700_SOUND
     return false;                                     /* the reference build always wants the ROM */
 #endif
+    if (assets_there()) return assets_read(trouble, sizeof trouble);
     const char *folders[2] = { player_folder, program_folder };
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 2; i++) {                     /* the one file that versions before 2026-12-24 kept everything in */
         char path[1200];
         snprintf(path, sizeof path, "%sumihara.pak", folders[i]);
-        if (file_exists(path) && assets_load(path, trouble, sizeof trouble)) return true;
+        if (!file_exists(path) || !assets_load(path, trouble, sizeof trouble)) continue;
+        if (getenv("UMI_PAK") || !folder_ok) return true;
+        if (!assets_unpack(trouble, sizeof trouble) || !assets_read(trouble, sizeof trouble)) return false;
+        say("The game's pictures, sounds and stages are ordinary files now, in the folder \"assets\". umihara.pak is not needed any more.");
+        return true;
     }
     return false;
 }
 static void get_the_game(const char *given) {
     if (given) imported = import_rom(given);
-    else if (load_pak()) return;
+    else if (load_files()) return;
     else {
-        char about_pak[sizeof trouble];
-        strcpy(about_pak, trouble);
+        char about_files[sizeof trouble];
+        strcpy(about_files, trouble);
         files_find_roms(program_folder, try_rom);
         if (!imported) files_find_roms("", try_rom);
-        if (!imported) strcpy(trouble, about_pak);    /* some other game's ROM lying there is not the player's mistake */
+        if (!imported) strcpy(trouble, about_files);    /* some other game's ROM lying there is not the player's mistake */
     }
     while (!imported) {
         char path[1024];
@@ -879,7 +913,7 @@ static void get_the_game(const char *given) {
         *trouble = 0;
         imported = import_rom(path);
     }
-    say("Ready. The ROM is not needed any more.");
+    say("Ready. The ROM is not needed any more: everything is in the folder \"assets\" now.");
 }
 
 static void show_failure(const char *text) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Umihara Kawase", text, window); }
@@ -959,6 +993,7 @@ int main(int argc, char **argv) {
     if (!ini_ok) say("%s", settings_problem);
     else if (!folder_ok) say("Nothing can be saved, not writable: %s", player_folder);
     input_open_pads(program_folder, player_folder);
+    bulk_file_hook = unpacking;
     get_the_game(given);
 
     window_setting_changed(NULL);

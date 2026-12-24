@@ -23,9 +23,17 @@ bool fail(char *err, size_t n, const char *format, ...) PRINTF_LIKE(3, 4);   /* 
 #define TRY(x) do { if (!(x)) return false; } while (0)
 
 bool file_exists(const char *path);
+extern void (*bulk_file_hook)(void);                   /* after each of these, to show that it goes on */
+extern bool files_in_bulk;                              /* many files that can be made again: do not wait for the disk after each */
 bool file_read(const char *path, size_t limit, Bytes *out, char *err, size_t n);
 bool file_write(const char *path, const Bytes *b, char *err, size_t n);          /* to a temporary name, then renamed */
 bool folder_create(const char *path);                    /* true if it exists afterwards */
+
+/* Mods: folders that hold some of the files of an assets folder. layered_path gives `folder`/name, or the same name in the last of them
+ * that has it. */
+enum { LAYERS = 32, LAYER_NAME = 1100 };
+void file_layers(const char *const *folder, int count);
+void layered_path(char path[LAYER_NAME], const char *folder, const char *format, ...) PRINTF_LIKE(3, 4);
 
 u32 crc32_of(u32 crc, const u8 *p, size_t n);            /* start with 0 */
 void sha1_of(const u8 *p, size_t n, u8 digest[20]);

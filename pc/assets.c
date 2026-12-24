@@ -1,6 +1,7 @@
 /* umihara.pak: made from the player's ROM once, checked, and put into rom[]. Which bytes: cfg/assets.txt, compiled in as
  * assets_table.h. Everything the game relies on without checking is checked here, so that a damaged or hostile file cannot do harm. */
 #include "assets_inside.h"
+#include "stage.h"
 #include "../c/fields.h"
 #include "../c/metasprites.h"
 #include <stdlib.h>
@@ -78,6 +79,8 @@ static void fixed_form(const Asset *a, u8 *b) {
             else if (get16(b + i)) b[i] = b[i + 1] = 1;
             else start = true;
         }
+    } else if (a->at == STAGE_LIST) {                 /* mods may give the ids without a stage one */
+        for (int id = 0; id < 64; id++) if (stage_spare(id)) memcpy(b + 2 * id, b, 2);
     } else if (a->kind == A_MENUTEXT) {
         for (u32 i = 0; i < a->size; i++) if (b[i] < 0x80) b[i] = 0;
     } else if (a->kind == A_STAFFROLL) {
@@ -266,11 +269,42 @@ static bool check_stage_sprites(const Image *m, int id, const FieldHeader *h, u3
     return true;
 }
 
+/* Shafts take the marks they are made of, and pillars and shutters those beside them too (c/movers.c). If one of these is the second number of a pair, what is left means "she starts here", and the game hangs. So this goes through the marks as the game does; the first pair
+ * that would be spoilt, or -1. */
+int stage_spoilt_pair(const u8 map[4096], const FieldHeader *h) {
+    static u8 m[4096 + 128];
+    memcpy(m + 64, map, 4096); memset(m, 0, 64); memset(m + 64 + 4096, 0, 64);
+    static u8 second[4096];
+    memset(second, 0, sizeof second);
+    for (int i = 0; i < 4095; i++) if (map[i] >= 1 && map[i] <= 3) { second[i + 1] = map[i] > 1; i++; }
+    for (int i = 0; i < 4096; i++) {
+        u8 id = m[64 + i];
+        if (id >= 1 && id <= 3) { i++; continue; }
+        if (id < 4 || id > 7) continue;
+        int class = h->mover[id - 1], rows = 1;
+        bool pillar = class == 14 || class == 15, endless = class == 8 || class == 9 || class == 38 || class == 39 || (class >= 44 && class <= 51) || class == 54 || class == 55 || class == 58 || class == 59;
+        if (!pillar && !endless && !(class >= 10 && class <= 12) && class != 32 && class != 33 && class != 52 && class != 53 && class != 56 && class != 57) continue;
+        for (; i + rows * 64 < 4096 && m[64 + i + rows * 64] == id; rows++) {                    /* take_column */
+            if (second[i + rows * 64]) return i + rows * 64 - 1;
+            m[64 + i + rows * 64] = 0;
+        }
+        if (!pillar && class != 12) continue;
+        for (int k = class == 12 ? rows - 1 : -1; k <= (class == 12 ? rows - 1 : rows); k++)
+            for (int side = class == 12 ? -1 : 1; side <= 1; side += 2) {
+                int at = i + k * 64 + side;
+                if (at < 0 || at >= 4096 || (class == 12 ? m[64 + at] : m[64 + at] & 7) != id) continue;
+                if (second[at] && at > i) return at - 1;
+                m[64 + at] = 0;
+            }
+    }
+    return -1;
+}
 static bool check_stage(const Image *m, int id, char *err, size_t n) {
     const u32 at = 0x8000 | get16(m->rom + STAGE_LIST + 2 * id) % 0x8000;
     const FieldHeader *h = (const FieldHeader *)(m->rom + at);
     const char *name = stage_name(id);
     static u8 map[MAP_BYTES];
+    if (!all_there(m->have, at, sizeof *h)) return fail(err, n, "%s: its header is missing.", name);
     if (!lz_unpack(m->rom, m->have, rom_offset(get24(h->map)), map, MAP_BYTES, NULL)) return fail(err, n, "%s: the map is damaged.", name);
     if (h->theme >= THEMES) return fail(err, n, "%s: there is no theme %d.", name, h->theme);
     if (h->music < 1 || h->music > 10) return fail(err, n, "%s: there is no song %d.", name, h->music);
@@ -291,6 +325,16 @@ static bool check_stage(const Image *m, int id, char *err, size_t n) {
         i++;
     }
     if (starts != 1) return fail(err, n, "%s must have one place where the girl starts, not %d.", name, starts);
+    int spoilt = stage_spoilt_pair(map, h);
+    if (spoilt >= 0) return fail(err, n, "%s: what is in column %d, row %d is too close to a lift, pillar or shutter. Leave a cell free between them.", name, spoilt % 64, spoilt / 64);
+    for (int i = 0; i < 4095; i++) {                  /* bridges are made of planks two cells wide */
+        if (map[i] >= 1 && map[i] <= 3) { i++; continue; }
+        int class = map[i] >= 4 && map[i] < 8 ? h->mover[map[i] - 1] : 0, w = 1;
+        if (class != 24 && class != 25 && !(class >= 28 && class <= 31)) continue;
+        while (i + w < 4095 && map[i + w] == map[i]) w++;
+        if (w % 2 && map[i + w] >= 1 && map[i + w] <= 3) return fail(err, n, "%s: the bridge in column %d, row %d would cover what is to the right of it.", name, i % 64, i / 64);
+        i += w - 1;
+    }
 
     /* its tiles: the list of those it uses, and the places after them */
     const u8 *info = map + 0x3000;
@@ -432,7 +476,7 @@ static Image *image_new(void) { Image *m = calloc(1, sizeof *m); if (!m) { fprin
 
 bool image_check(const Image *m, char *err, size_t n) { return check_parts(m, err, n) && check_far(m, err, n); }
 
-bool assets_import(const u8 *image, size_t size, const char *pak, char *err, size_t n) {
+static bool rom_image(const u8 *image, size_t size, Image *m, char *err, size_t n) {
     if (assets_is_pak(image, size)) return fail(err, n, "This is an asset file already, not a ROM.");
     if (size == ROM_SIZE + 512) { image += 512; size -= 512; }
     if (size != ROM_SIZE)
@@ -443,12 +487,40 @@ bool assets_import(const u8 *image, size_t size, const char *pak, char *err, siz
     if (memcmp(digest, rom_sha1, 20))
         return fail(err, n, "This file has the right size, but it is not the original Japanese ROM of Umihara Kawase for the Super Famicom, "
                             "or it is damaged or changed. A translated or patched ROM does not work here.");
-    Image *m = image_new();
     static u16 far[65536];
     for (int i = 0; i < asset_count; i++) if (assets[i].kind != A_BLANK) image_put(m, assets[i].at, image + assets[i].at, assets[i].size);
     for (int i = 0, k = far_indices(far); i < k; i++) { m->angle_known[far[i]] = 1; m->angle[far[i]] = image[rom_offset(0x808E05 + far[i])]; }
     for (int i = 0; i < LOOSE_BYTES; i++) m->loose[i] = image[loose_at(i)];
-    bool ok = image_check(m, err, n) && image_save(m, pak, err, n);
+    return image_check(m, err, n);
+}
+bool assets_import(const u8 *image, size_t size, const char *pak, char *err, size_t n) {
+    Image *m = image_new();
+    bool ok = rom_image(image, size, m, err, n) && image_save(m, pak, err, n);
+    free(m);
+    return ok;
+}
+static Image *loaded;
+unsigned images_used;
+bool image_loaded(Image *m) { if (loaded) *m = *loaded; return loaded; }
+void image_keep(const Image *m) { if (loaded) *loaded = *m; }
+void image_use(const Image *m) {
+    Image *whole = image_new();
+    *whole = *m;
+    if (!loaded) loaded = image_new();
+    *loaded = *m;
+    images_used++;
+    for (u32 i = 0; i < 65536; i++) if (m->angle_known[i] && !m->have[rom_offset(0x808E05 + i)]) image_put(whole, rom_offset(0x808E05 + i), &m->angle[i], 1);
+    for (int i = 0; i < LOOSE_BYTES; i++) image_put(whole, loose_at(i), &m->loose[i], 1);
+    memcpy(rom, whole->rom, ROM_SIZE);
+    memcpy(held, whole->have, ROM_SIZE);
+    memcpy(angle_known, whole->angle_known, sizeof angle_known);
+    from_pak = true;
+    free(whole);
+}
+bool assets_load_rom(const u8 *image, size_t size, char *err, size_t n) {
+    Image *m = image_new();
+    bool ok = rom_image(image, size, m, err, n);
+    if (ok) image_use(m);
     free(m);
     return ok;
 }
@@ -459,14 +531,7 @@ bool assets_load(const char *pak, char *err, size_t n) {
     Image *m = image_new();
     bool ok = image_read(m, &f, err, n) && image_check(m, err, n);
     bytes_free(&f);
-    if (ok) {
-        for (u32 i = 0; i < 65536; i++) if (m->angle_known[i] && !m->have[rom_offset(0x808E05 + i)]) image_put(m, rom_offset(0x808E05 + i), &m->angle[i], 1);
-        for (int i = 0; i < LOOSE_BYTES; i++) image_put(m, loose_at(i), &m->loose[i], 1);
-        memcpy(rom, m->rom, ROM_SIZE);
-        memcpy(held, m->have, ROM_SIZE);
-        memcpy(angle_known, m->angle_known, sizeof angle_known);
-        from_pak = true;
-    }
+    if (ok) image_use(m);
     free(m);
     return ok;
 }

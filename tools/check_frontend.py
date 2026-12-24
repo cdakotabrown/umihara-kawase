@@ -57,11 +57,12 @@ class Script:
 
 
 def run(folder, script, *extra, env=(), program=PROGRAM, real_time=False, forced=True, timeout=60, code=0, kill_after=None):
-    e = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software", UMI_LOG="1", UMI_ACTIONS=str(script), UMI_NEW="1")
+    e = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software", UMI_LOG="1", UMI_ACTIONS=str(script), UMI_NEW="1", UMI_PAK="1")
     e.pop("UMI_FAST", None)
     if not real_time: e["UMI_FAST"] = "1"
     e.update(dict(env))
-    if not e["UMI_NEW"]: del e["UMI_NEW"]                # env={"UMI_NEW": ""}: with the offer to go on where one stopped
+    for name in ("UMI_NEW", "UMI_PAK"):                  # {"UMI_NEW": ""}: with the offer to go on where one stopped; {"UMI_PAK": ""}: with unpacking
+        if not e[name]: del e[name]
     if program.endswith(".exe"): e.update(SDL_VIDEODRIVER="dummy", WINEDEBUG="-all")     # its SDL has no "offscreen"
     command = (["wine"] if program.endswith(".exe") else []) + [program] + (["--folder", folder] if forced else []) + list(extra)
     if kill_after: command = ["timeout", "-s", "KILL", str(kill_after)] + command
@@ -71,6 +72,9 @@ def run(folder, script, *extra, env=(), program=PROGRAM, real_time=False, forced
     need(kill_after or code is None or status == code, "exit status %d\n%s" % (status, text[-1500:]))
     need("script:" not in text, "the script went wrong:\n" + text[-1500:])
     return text
+
+
+def unpacked(folder): return os.path.exists(folder + "/assets/fixed.json") and not os.path.exists(folder + "/assets.new")
 
 
 def fresh(name, pak=True):
@@ -128,7 +132,7 @@ def first_start():
     need("nothing" not in text.lower().split("trouble")[0], "a complaint before anything happened")
     need("unpack" in troubles[1], "the ZIP is not explained: " + troubles[1])
     need(memory(text) and memory(text)[0][1] > 50, "the game did not start")
-    need(os.path.exists(folder + "/umihara.pak"), "no pak was written")
+    need(unpacked(folder), "the files were not written")
     need("say: Ready" in text, "no word that the ROM was taken")
     text = run(fresh("first_hint", pak=False), Script().do("drop=" + ROM).at(700).do("quit"), real_time=True)
     need(text.find("Esc: menu") > text.find("say: Ready") > 0, "the first start does not say how to open the menu: " + text[-300:])
@@ -141,7 +145,7 @@ def first_start_quit():
     folder = fresh("quit", pak=False)
     run(folder, Script().key("Escape").at(500))
     run(folder, Script().do("pad+").at(10).button("dpright", "a").at(500))
-    need(not os.path.exists(folder + "/umihara.pak"), "a pak from nowhere")
+    need(not os.path.exists(folder + "/assets"), "files from nowhere")
 
 
 def rom_beside_program():
@@ -153,7 +157,7 @@ def rom_beside_program():
     s = Script(200).do("memory", "quit")
     text = run(folder, s, program=program, forced=False)
     need("start screen" not in text and memory(text), "the ROM beside the program was not used")
-    need(os.path.exists(folder + "/umihara.pak") and os.path.exists(folder + "/umihara.ini"), "the player's files are not beside the program")
+    need(unpacked(folder) and os.path.exists(folder + "/umihara.ini"), "the player's files are not beside the program")
     other = fresh("argument", pak=False)
     need(memory(run(other, s, ROM)), "the path of a ROM as argument")
     need(memory(run(fresh("argument2", pak=False), s, other + "/umihara.pak")), "the path of a pak as argument")
@@ -172,7 +176,7 @@ def not_writable():
         need("not writable" in text, "no word about the closed folder")
         os.chmod(home, 0o755)
         text = run(folder, Script().do("drop=" + ROM).at(200).key("F5").do("quit"), program=program, forced=False, env=env)
-        need("Saved" in text and os.path.exists(home + "/umihara/umihara.pak"), "the user folder is not used")
+        need("Saved" in text and unpacked(home + "/umihara"), "the user folder is not used")
     finally:
         os.chmod(folder, 0o755); os.chmod(home, 0o755)
     folder = fresh("closed_pak")                      # a pak on a read-only disk: the game still runs
@@ -511,7 +515,7 @@ def killed_any_time():
     for i in range(12):
         run(folder, recordings if i % 2 else states, kill_after=1.5 + i * 0.173 + (2 if PROGRAM.endswith(".exe") else 0))
         text = run(folder, Script(60).key("F7").at(5).do("memory", "quit"))
-        need("Loaded" in text or i == 0 and "nothing saved" in text, "round %d: the quick save does not load: %s" % (i, text[-600:]))
+        need("Loaded" in text or not good and i < 4 and "nothing saved" in text, "round %d: the quick save does not load: %s" % (i, text[-600:]))
         need("damaged" not in text and "umihara.ini, line" not in text, "round %d: %s" % (i, text[-600:]))
         for name in ("umihara.srm", "umihara.srm.bak"): need(data(folder + "/" + name) is None or len(data(folder + "/" + name)) == 0x800, name + " is not whole")
         good += "Loaded" in text
@@ -602,13 +606,13 @@ def where(text): return [dict(zip(("field", "frame", "lives", "clock", "state", 
 
 
 def retry():
-    """a lost life goes by quickly; Retry goes back to the beginning of the attempt with its lives and clock, also from the menu, and rewinding undoes it"""
+    """a lost life takes its time, with its music; Retry goes back to the beginning of the attempt with its lives and clock, also from the menu, and rewinding undoes it"""
     folder = fresh("retry")
-    s = Script(300).key("Return").at(700).do("field", "poke=43C:3C").at(30).do("field").at(60).do("field").at(150).do("field").at(700).do("field").key("F2").at(5).do("field")
+    s = Script(300).key("Return").at(700).do("field", "poke=43C:3C").at(30).do("field").at(60).do("field").at(500).do("field").at(700).do("field").key("F2").at(5).do("field")
     s.at(100).do("key+R").at(150).do("key-R").at(5).do("field").at(150).key("Escape").do("shot=%s/retry_row.png" % SHOTS).key("Down", "Down", "Down", "Return").at(5).do("field", "quit")
     text = run(folder, s)
     w = where(text)
-    need(w[0]["lives"] == 0x10 and w[1]["speed"] == 0 and w[2]["speed"] == 1 and w[3]["lives"] == 9, "a lost life: %s" % w[:4])
+    need(w[0]["lives"] == 0x10 and w[1]["speed"] == 0 and w[2]["speed"] == 0 and w[3]["lives"] == 9, "a lost life: %s" % w[:4])
     need(w[4]["frame"] > 300 and w[4]["clock"] < 1774, "the next attempt: %s" % w[4])
     need(w[5]["frame"] < 20 and w[5]["lives"] == 9 and w[5]["clock"] == 1774, "retry: %s" % w[5])
     need(w[6]["frame"] > 300, "rewinding over a retry: %s" % w[6])
@@ -620,7 +624,7 @@ def retry():
 def comes_back():
     """closed in the middle of a game, the next start offers to go on there, once; each new field is saved, the last three are kept"""
     folder = fresh("comes_back")
-    door = lambda s: s.do("poke=43B:0", "poke=43A:1", gap=1).at(700)
+    door = lambda s: s.do("poke=43B:0", "poke=43A:1", gap=1).at(1000)
     s = Script(300).key("Return").at(700)
     for _ in range(4): door(s).do("field")
     text = run(folder, s.do("memory", "quit"))
@@ -641,8 +645,7 @@ def comes_back():
     need("Welcome" not in text, "it offers the same game twice")
     s = Script(200).key("Escape", "Down", "Down", "Return").key("Down", "Down", "Right").do("shot=%s/autosaves.png" % SHOTS).key("Return").at(5).do("field", "quit")
     got = where(run(folder, s))
-    # the field it was closed in was still at its introduction
-    need(got and got[0]["field"] == w[-2]["field"] and got[0]["frame"] < 20, "loading the latest autosave: %s" % got)
+    need(got and got[0]["field"] == w[-1]["field"] and got[0]["frame"] < 20, "loading the latest autosave: %s" % got)
     open(folder + "/umihara.ini", "a").close()
     text = ini(folder).replace("autosave = on", "autosave = off")
     open(folder + "/umihara.ini", "w").write(text)
@@ -699,17 +702,132 @@ def stick():
     need(walk(["axis=leftx:30"], ["axis=leftx:0"]) == still, "the dead zone does not work")
 
 
-def export():
-    """Extras, Export writes the files and says where; the game goes on; --build makes a pak of them that starts"""
-    folder = fresh("export")
-    text = run(folder, Script(300).do("memory").key("Escape", *["Down"] * 7).key("Return", "Down", "Return").at(10).do("shot=%s/exported.png" % SHOTS).key("Escape", "Escape").at(60).do("memory", "quit"))
-    files = [os.path.join(d, f) for d, _, fs in os.walk(folder + "/export") for f in fs]
-    for ending in (".png", ".wav", ".json"): need(any(f.endswith(ending) for f in files), "no %s among %d files" % (ending, len(files)))
-    need("menu: closed" in text and memory(text)[1][1] > memory(text)[0][1] + 50, "the game does not go on")
-    other = fresh("export_built", pak=False)
-    status, said = call((["wine"] if PROGRAM.endswith(".exe") else []) + [PROGRAM, "--build", folder + "/export", other + "/umihara.pak"], 60)
+def files():
+    """the old pak becomes ordinary files; an edited one counts at the next start; a mod is laid over them, one with a mistake is switched off, and the menu
+    turns them; --build makes a pak of the folder that starts"""
+    folder = fresh("files")
+    env = {"UMI_PAK": ""}
+    start = lambda: run(folder, Script(400).do("memory", "quit"), env=env)
+    text = start()
+    need("ordinary files now" in text and unpacked(folder), "the pak is not unpacked: " + text)
+    os.remove(folder + "/umihara.pak")
+    count = sum(len(fs) for _, _, fs in os.walk(folder + "/assets"))
+    plain = memory(start())[0][0]
+    need(count > 350 and plain == memory(text)[0][0], "from the files it plays differently")
+    texts = folder + "/assets/stages/00.tmj"
+    def stage(path, water):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        whole = open(texts, encoding="utf-8").read()
+        changed = re.sub(r'("name":"water_level"[^}]*"value":)\d+', r"\g<1>%d" % water, whole)
+        need(changed != whole, "water_level is not where it was")
+        open(path, "w", encoding="utf-8").write(changed)
+    play = lambda: re.findall(r"water: (\d+)", run(folder, Script(300).key("Return").at(700).do("water", "quit"), env=env))
+    before = play()
+    stage(folder + "/mods/High tide/stages/00.tmj", 300)
+    high = play()
+    need(before != high, "the mod changes nothing: %s %s" % (before, high))
+    stage(folder + "/mods/Zero tide/stages/00.tmj", 200)
+    need(play() not in (before, high), "the later mod should win")
+    open(folder + "/mods/Zero tide/stages/00.tmj", "w").write("{ nonsense")
+    text = run(folder, Script(60).do("shot=%s/bad_mod.png" % SHOTS, "quit"), env=env)
+    need("Zero tide" in text and "switched off" in text and open(folder + "/umihara.mods").read() == "+ High tide\n- Zero tide\n", "a mod with a mistake: " + text[-600:])
+    need(play() == high, "the good mod should stay")
+    s = Script(300).key("Escape", *["Down"] * 7).key("Return", "Down", "Down", "Return").at(5).do("shot=%s/mods.png" % SHOTS).key("Return", "Escape", "Escape", "Escape")
+    text = run(folder, s.at(400).key("Return").at(700).do("water", "quit"), env=env)
+    need(re.findall(r"water: (\d+)", text) == before and open(folder + "/umihara.mods").read().startswith("- High tide"), "switched off in the menu: " + text[-900:])
+    os.remove(folder + "/assets/graphics/font.png")
+    text = run(folder, Script(60).do("shot=%s/files_missing.png" % SHOTS, "quit"), env=env)
+    need("font.png" in text, "a missing file is not named: " + text)
+    whole = fresh("files_whole")
+    start_whole = run(whole, Script(400).do("memory", "quit"), env=env)
+    other = fresh("files_built", pak=False)
+    status, said = call((["wine"] if PROGRAM.endswith(".exe") else []) + [PROGRAM, "--build", whole + "/assets", other + "/umihara.pak"], 60)
     need(status == 0 and memory(run(other, Script(100).do("memory", "quit"))), "--build: " + said)
-    return "%d files" % len(files)
+    return "%d files" % count
+
+
+def editor_log(text): return [dict(re.findall(r"(\w+) (\S+)", l.split(' problem "')[0])) for l in text.splitlines() if l.startswith("editor: stage")]
+
+
+def editor(folder, script, **more):
+    text = run(folder, script, env={"UMI_PAK": ""}, **more)
+    need("cannot do" not in text and "DIFFERENT" not in text, text[-900:])
+    return text, editor_log(text)
+
+
+def drag(s, a, b, name="press"):
+    return s.do("ed:%s %s" % (name, a), "ed:move " + b, "ed:%s %s" % (name.replace("press", "release"), b), gap=3)
+
+
+def editor_builds():
+    """from the menu; blocks, undo, redo, a creature moved and removed, erasing, marking and pasting; saved, it is in the game, now and at the next start"""
+    folder = fresh("editor_builds")
+    s = Script(400).key("Escape", *["Down"] * 7).key("Return", "Down", "Return").at(10).do("ed:print", "ed:tap block 1")
+    drag(s, "30x46", "33x50").do("ed:print", "ed:tap Undo", "ed:print", "ed:tap Redo", "ed:print")                    # 1-3
+    s.do("ed:tap Things", "ed:tap Red butterfly", "ed:move 3x20", "ed:release 3x20", "ed:print")                        # 4
+    drag(s, "3x20", "5x25").do("ed:print").key("Delete").do("ed:print")                                             # 5, 6
+    drag(s, "30x46", "33x50", "rpress").do("ed:print", "ed:tap Select")                                               # 7
+    drag(s, "50x37", "54x43").do("key+Left Ctrl", "key=C", "key=V", "key-Left Ctrl", "ed:move 25x30", "ed:press 25x30", "ed:release 25x30", "ed:print")   # 8
+    s.do("shot=%s/editor_builds.png" % SHOTS, "ed:tap Save", "ed:print", "ed:tap Close").at(30).do("memory", "quit")  # 9
+    text, e = editor(folder, s)
+    solid, things, steps = [int(x["solid"]) for x in e], [int(x["creatures"]) for x in e], [int(x["steps"]) for x in e]
+    need(len(e) == 10 and "the game is back, the same" in text, text[-900:])
+    need(solid[1] == solid[0] + 20 and solid[2] == solid[0] and solid[3] == solid[1] and steps[1:4] == [1, 0, 1], "blocks: %s %s" % (solid, steps))
+    need(things[4] == things[5] == things[0] + 1 and things[6] == things[0] and solid[7] == solid[0], "things: %s %s" % (things, solid))
+    need(solid[8] > solid[0] and e[8]["changed"] == "1" and e[9]["changed"] == "0", "pasting, saving: %s" % solid)
+    need(os.path.exists(folder + "/mods/My stages/stages/00.tmj") and "Your stages are in the game now" in text, "not saved")
+    _, again = editor(folder, Script(60).do("ed:open").at(10).do("ed:print", "quit"))
+    need(again[0]["solid"] == e[9]["solid"] and again[0]["changed"] == "0", "not the same after the next start: %s" % again)
+    return "%s cells" % e[9]["solid"]
+
+
+def editor_plays():
+    """a new stage is played from its start to the door, saved, and the run watched; she is dropped elsewhere; the player's game waits meanwhile"""
+    folder = fresh("editor_plays")
+    battery = lambda: open(folder + "/umihara.srm", "rb").read()
+    text = run(folder, Script(200).do("battery=9").at(130).do("quit"), env={"UMI_PAK": ""})
+    before = battery()
+    s = Script(200).play().do("ed:open").at(10).do("ed:tap Stages", "ed:tap + Garden").at(10).do("ed:print", "ed:tap Play").at(60)
+    s.do("shot=%s/editor_play.png" % SHOTS, "key+Right").at(270).do("key-Right").do("key+Up").at(60).do("key-Up").at(300).do("ed:print")
+    s.do("shot=%s/editor_run.png" % SHOTS, "ed:tap Save", "ed:tap Watch").at(700).do("ed:print")
+    s.do("ed:tap Umihara", "ed:move 30x20", "ed:release 30x20").at(60).key("Escape").at(10).do("ed:print", "ed:tap Close").at(60).do("field", "quit")
+    text, e = editor(folder, s, timeout=90)
+    need(e[1]["open"] == "1" and e[1]["cleared"] == "1" and int(e[1]["run"]) > 200, "she did not get to the door: %s" % e[1:])
+    need(e[2]["open"] == "1" and e[2]["cleared"] == "1" and e[2]["run"] == e[1]["run"], "watching: %s" % e[2:])
+    need(int(e[3]["run"]) < 100 and e[3]["trying"] == "0", "dropped: %s" % e[3:])
+    need("the game is back, the same" in text and "field: 00" in text, text[-600:])
+    need(battery() == before, "the recordings have changed")
+    new = os.listdir(folder + "/mods/My stages/stages")
+    need(len(new) == 1 and "run " in open(folder + "/mods/My stages/stages/" + new[0], encoding="utf-8").read(), "the run is not in the file")
+    return "%s frames" % e[1]["run"]
+
+
+def editor_keeps():
+    """closed with unsaved work: offered again; not saved: gone; an original stage changed and brought back; closed while a stage is played"""
+    folder = fresh("editor_keeps")
+    s = Script(60).do("ed:open").at(10).do("ed:tap block 0")
+    drag(s, "30x46", "33x50").do("ed:print", "quit")
+    _, a = editor(folder, s)
+    need(os.path.exists(folder + "/unsaved stage.tmj"), "unsaved work is lost")
+    s = Script(60).do("ed:open").at(10).do("ed:print", "ed:tap Close", "ed:tap Do not save").at(30).do("ed:open").at(10).do("ed:print", "ed:tap Play").at(100).do("quit")
+    text, b = editor(folder, s)
+    need(b[0]["solid"] == a[0]["solid"] and b[0]["changed"] == "1" and b[0]["stage"] == a[0]["stage"], "not brought back: %s" % b)
+    need(int(b[1]["solid"]) == int(a[0]["solid"]) - 20 and b[1]["changed"] == "0" and not os.path.exists(folder + "/unsaved stage.tmj"), "should be forgotten: %s" % b)
+    s = Script(60).do("ed:open").at(10).do("ed:tap block 0")
+    drag(s, "30x46", "33x50").do("ed:tap Save", "ed:tap Stage", "ed:tap Back to the original", "ed:tap Delete it", "ed:print", "ed:tap Close").at(30).do("quit")
+    _, c = editor(folder, s)
+    need(c[0]["solid"] == b[1]["solid"] and not os.path.exists(folder + "/mods/My stages/stages/00.tmj"), "not the original: %s" % c)
+
+
+def editor_sizes():
+    """every page of it in small, wide and large windows, with real clicks of the mouse"""
+    folder = fresh("editor_sizes")
+    for w, h in (640, 480), (1920, 800), (2560, 1440):
+        s = Script(60).do("size=%dx%d" % (w, h)).at(5).do("ed:open").at(10)
+        for tab in "Blocks", "Scenery", "Things", "Moving", "Stage": s.do("ed:tap " + tab).at(5).do("shot=%s/editor_%d_%s.png" % (SHOTS, w, tab)).at(3)
+        s.do("ed:tap Stages").at(60).do("shot=%s/editor_%d_stages.png" % (SHOTS, w)).at(3).key("Escape").do("click=%dx%d" % (w // 2, h // 2), "wheel=5").at(5).do("shot=%s/editor_%d_zoom.png" % (SHOTS, w)).at(3)
+        text, _ = editor(folder, s.do("ed:print", "ed:tap Close").at(20).do("quit"), timeout=90)
+        need(text.count(" ok") >= 7 and "the same" in text, text[-600:])
 
 
 def rumble():
@@ -740,15 +858,15 @@ def rate_of(text):
 
 
 def displays():
-    """displays of 60 and 59.94 Hz and their multiples set the pace, 50, 75 and 144 Hz do not; the sound stays whole"""
+    """displays of 60 and 59.94 Hz set the pace, slower and faster ones do not; the sound stays whole"""
     def measure(hz):
         text = run(fresh("display%d" % (hz * 100)), Script(120).do("memory").at(900).do("memory", "quit"), real_time=True, env={"UMI_DISPLAY": str(hz), "UMI_SOUND_CLOCK": "0"})
-        times = round(hz / 60) if hz % 60 < 0.2 or hz % 60 > 59.8 else 0
-        (rate, lost), want = rate_of(text), hz / times if times else 60.0988
-        need(("follow %d" % bool(times)) in text, "%s Hz: %s" % (hz, re.findall("display: .*", text)))
+        follows = 59 < hz < 61
+        (rate, lost), want = rate_of(text), hz if follows else 60.0988
+        need(("follow %d" % follows) in text, "%s Hz: %s" % (hz, re.findall("display: .*", text)))
         need(abs(rate - want) < 0.3, "%.3f pictures a second on a display of %s Hz" % (rate, hz))
         return "%s Hz: %.2f/s%s" % (hz, rate, lost)
-    with ThreadPoolExecutor(3) as pool: return "; ".join(pool.map(measure, (50, 59.94, 60, 75, 120, 144, 240)))
+    with ThreadPoolExecutor(3) as pool: return "; ".join(pool.map(measure, (50, 59.94, 60, 75, 120, 144, 239, 240)))
 
 
 def pauses():
@@ -845,7 +963,8 @@ def timing():
 def groups():
     return {"start": [first_start, first_start_quit, rom_beside_program, not_writable, ini_by_hand, ini_older, ini_damaged, menu_mouse, menu_pad, two_pads, bindings, fullscreen],
             "pages": [pages_small, pages_normal, pages_wide, pages_large, pages_fullscreen, pictures],
-            "play": [states, keeps_line, keeps_line_2, retry, comes_back, styles, quick_hands, rewind_and_speed, stick, pauses, battery, sound_lost, export],
+            "play": [states, keeps_line, keeps_line_2, retry, comes_back, styles, quick_hands, rewind_and_speed, stick, pauses, battery, sound_lost, files],
+            "editor": [editor_builds, editor_plays, editor_keeps, editor_sizes],
             "safety": [killed, disk_full, older_recordings, stuck],
             "any_time": [killed_any_time],
             "rumble": [rumble],

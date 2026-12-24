@@ -333,7 +333,7 @@ static bool sequence_build(const char *folder, int i, Bytes *b, u8 list[LIST], c
     static u8 bytes[EFFECT_BYTES];
     int count = 0;
     long address = 0, table = 0;
-    if (i) snprintf(path, sizeof path, "%s/sound/song%02d.json", folder, i); else snprintf(path, sizeof path, "%s/sound/effects.json", folder);
+    if (i) layered_path(path, folder, "sound/song%02d.json", i); else layered_path(path, folder, "sound/effects.json");
     TRY(json_read(path, &f, err, n));
     memset(list, 0, LIST);
     bool ok = read_numbers(&f, f.root, "samples", 0, LIST, list, NULL, err, n) &&
@@ -364,7 +364,7 @@ bool sound_build(const char *folder, Image *m, char *err, size_t n) {
     set24(&b, 3 * P_SAMPLES, samples); set24(&b, 3 * P_POINTS, points); bytes_add(&b, NULL, 6 * (SAMPLES + 1));
     for (int i = 1; ok && i <= SAMPLES; i++) {
         Bytes brr = { 0 };
-        snprintf(path, sizeof path, "%s/sound/sample%02d.wav", folder, i);
+        layered_path(path, folder, "sound/sample%02d.wav", i);
         ok = sample_build(path, &brr, &loop, err, n);
         if (ok) {
             bytes_u16(&b, 4); bytes_u16(&b, 0);
@@ -377,7 +377,7 @@ bool sound_build(const char *folder, Image *m, char *err, size_t n) {
     }
     set24(&b, 3 * P_VOICES, b.size); bytes_add(&b, NULL, 6);
     JsonFile f = { 0 };
-    snprintf(path, sizeof path, "%s/sound/samples.json", folder);
+    layered_path(path, folder, "sound/samples.json");
     ok = ok && json_read(path, &f, err, n);
     for (int i = 1; ok && i <= SAMPLES; i++) {
         char key[16];

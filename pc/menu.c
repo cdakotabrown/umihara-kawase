@@ -263,8 +263,8 @@ static void page_main(void) {
     if (item("Video", "Window, scaling, view width.")) go(PAGE_VIDEO);
     if (item("Sound", "Volumes and sound quality.")) go(PAGE_SOUND);
     if (item("Controls", "Keys and controller buttons for two players.")) { controls_pad = input_last_was_pad(); go(PAGE_CONTROLS); }
-    if (item("Game", "Play style, saving, waits, rewind.")) go(PAGE_GAME);
-    if (item("Extras", "Sound test, exporting pictures and sounds, your files.")) go(PAGE_EXTRAS);
+    if (item("Game", "Play style, saving, clocks, rewind.")) go(PAGE_GAME);
+    if (item("Extras", "Stage editor, mods, sound test, your files.")) go(PAGE_EXTRAS);
     if (item("Help", "How to play, and the most useful keys.")) go(PAGE_HELP);
     if (item("Reset", "Start over from the title, like the console's Reset button.")) ask(ASK_RESET, 0);
     if (item("Quit", "Close the program. Recordings the game has saved are kept.")) ask(ASK_QUIT, 0);
@@ -343,7 +343,6 @@ static void page_sound(void) {
 static void page_game(void) {
     setting(&settings.play_style);
     setting(&settings.autosave);
-    setting(&settings.skip_waits);
     setting(&settings.timer);
     setting(&settings.rewind);
     if (style_enhanced()) setting(&settings.fast_speed);
@@ -447,28 +446,41 @@ static void page_sound_test(void) {
 }
 static void sound_test_leave(void) { if (test_open) { window_sound_stop(); sound_test_end(); test_open = false; } }
 
-static char export_text[1800];
-static int export_step;
+static void folder_open(const char *path) {
+    char url[1300];
+    snprintf(url, sizeof url, "file://%s%s", *path == '/' ? "" : "/", path);
+    if (SDL_OpenURL(url)) say("It is %s", path);
+}
+static bool mods_changed;                             /* read the files when the page is left */
+static void files_again(void) {
+    char err[1200] = "";
+    mods_changed = false;
+    if (assets_read(err, sizeof err)) { window_request_reset(); if (!*window_message() || !strcmp(window_message(), "Reset")) say("The files have been read again"); }
+    else say("Nothing has changed. %s", err);
+}
+static void page_mods(void) {
+    static uint32_t looked;
+    if (!looked || SDL_GetTicks() - looked > 1000) { mods_look(); looked = SDL_GetTicks(); }
+    for (int i = 0; i < mod_count; i++) {
+        int turned = choice(mods[i].name, mods[i].on ? "On" : "Off", true, true, "Mods further down win over those above them. The game starts again when you leave this page.");
+        if (turned) { mods[i].on = !mods[i].on; mods_changed = true; mods_write(); }
+    }
+    if (!mod_count) note("No mods yet.", SOFT);
+    if (item("Read the files again", "After changing a picture, a sound or a stage. The game starts again.")) { mods_changed = true; open = false; }
+    if (item("Open the folder for mods", "Each folder in it is a mod.")) { folder_create(player_path("mods")); folder_open(player_path("mods")); }
+    if (item("Open the game's files", "Pictures (PNG), sounds (WAV), stages (Tiled) and numbers (JSON).")) folder_open(player_path("assets"));
+    heading("HOW TO MAKE ONE");
+    note("Make a folder in \"mods\" and give it a name. Copy what you want to change from \"assets\" into it, with the same folders and names, and edit the copy. "
+         "For example mods/My colours/graphics/girl.png. The originals stay as they are.", SOFT);
+}
 static void page_extras(void) {
     if (item("Sound test", "Listen to the music and the effects.")) { sound_test_from = PAGE_EXTRAS; go(PAGE_SOUND_TEST); }
-    if (item("Export pictures and sounds", "Writes the game's graphics, maps and sounds as ordinary files into a folder \"export\" among your files.")) {
-        export_step = 1;
-        strcpy(export_text, "Writing...");
-    } else if (export_step && ++export_step > 3) {    /* it takes a second or two: first show that something happens */
-        export_step = 0;
-        char err[512] = "", folder[1200];
-        snprintf(folder, sizeof folder, "%s", player_path("export"));
-        folder_create(folder);
-        if (assets_export(folder, err, sizeof err)) snprintf(export_text, sizeof export_text, "Written to %s", folder);
-        else snprintf(export_text, sizeof export_text, "The export did not work. %s", err);
-    }
+    if (item("Stage editor", "Build stages with the mouse, or change those of the game, and try them at once.")) { editor_open(); open = false; }
+    if (item("Mods", "Change the game's pictures, sounds and stages.")) go(PAGE_MODS);
     if (item("Open the folder with your files", "States, screenshots, recordings and settings are in there.")) {
-        char url[1300];
-        snprintf(url, sizeof url, "file://%s%s", *player_folder == '/' ? "" : "/", player_folder);
-        if (SDL_OpenURL(url)) say("It is %s", player_folder);
+        folder_open(player_folder);
     }
     if (item("About", "Where this comes from.")) go(PAGE_ABOUT);
-    if (*export_text) note(export_text, WARN);
     heading("YOUR FILES");
     note(player_folder, SOFT);
 }
@@ -570,7 +582,7 @@ static const struct { const char *title; int back; } page_info[PAGE_COUNT] = {
     [PAGE_MAIN] = { "Umihara Kawase", -1 }, [PAGE_SAVE] = { "Save state", PAGE_MAIN }, [PAGE_LOAD] = { "Load state", PAGE_MAIN },
     [PAGE_VIDEO] = { "Video", PAGE_MAIN }, [PAGE_SOUND] = { "Sound", PAGE_MAIN }, [PAGE_CONTROLS] = { "Controls", PAGE_MAIN },
     [PAGE_GAME] = { "Game", PAGE_MAIN }, [PAGE_SOUND_TEST] = { "Sound test", PAGE_EXTRAS }, [PAGE_EXTRAS] = { "Extras", PAGE_MAIN },
-    [PAGE_HELP] = { "Help", PAGE_MAIN }, [PAGE_ABOUT] = { "About", PAGE_EXTRAS }, [PAGE_ASK] = { "One moment", -2 }, [PAGE_WELCOME] = { "Welcome back", -1 },
+    [PAGE_HELP] = { "Help", PAGE_MAIN }, [PAGE_ABOUT] = { "About", PAGE_EXTRAS }, [PAGE_ASK] = { "One moment", -2 }, [PAGE_WELCOME] = { "Welcome back", -1 }, [PAGE_MODS] = { "Mods", PAGE_EXTRAS },
 };
 static void hints(float x, float y, float w) {
     char text[200];
@@ -599,7 +611,7 @@ static void for_device(char *to, size_t n, const char *from) {
 static void one_picture(void) {
     static void (*const draw[PAGE_COUNT])(void) = {
         [PAGE_MAIN] = page_main, [PAGE_VIDEO] = page_video, [PAGE_SOUND] = page_sound, [PAGE_CONTROLS] = page_controls, [PAGE_GAME] = page_game,
-        [PAGE_SOUND_TEST] = page_sound_test, [PAGE_EXTRAS] = page_extras, [PAGE_HELP] = page_help, [PAGE_ABOUT] = page_about, [PAGE_ASK] = page_ask, [PAGE_WELCOME] = page_welcome,
+        [PAGE_SOUND_TEST] = page_sound_test, [PAGE_EXTRAS] = page_extras, [PAGE_HELP] = page_help, [PAGE_ABOUT] = page_about, [PAGE_ASK] = page_ask, [PAGE_WELCOME] = page_welcome, [PAGE_MODS] = page_mods,
     };
     int now = page;
     bool slots_page = page == PAGE_SAVE || page == PAGE_LOAD;
@@ -693,8 +705,6 @@ void menu_run(int first) {
     slots_read = false;
     keep_focus_visible = true;
     row_total = 0;
-    *export_text = 0;
-    export_step = 0;
     input_nav_mode = true;
     input_menu_begins();
     input_nav_clear();
@@ -707,12 +717,14 @@ void menu_run(int first) {
         one_picture();
         if (test_open && page != PAGE_SOUND_TEST) sound_test_leave();
         if (page != before) row_total = 0;
+        if (mods_changed && page != PAGE_MODS) files_again();
         mouse_clicked = mouse_back = mouse_moved = false;
         if (!open) break;
         window_show(true);
         window_events();
         nav = input_nav();
     }
+    if (mods_changed) files_again();
     sound_test_leave();
     if (waiting_action >= 0) waiting_action = -1;
     slots_forget();

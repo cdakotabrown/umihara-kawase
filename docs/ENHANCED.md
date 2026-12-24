@@ -4,7 +4,7 @@ The program has two play styles (menu, Game, Play style). **Enhanced** is the no
 is in [playing.md](playing.md). This is how they are made, and what could still be added.
 
 **The rule: Enhanced does not touch the game's logic.** A recording depends on the field, one flag and the buttons, so any change to movement, enemies or the line
-would break it. What `pc/ui_enhanced.c` does to the game is press buttons, choose the pace and load states; what `host.c` and `video.c` do is draw.
+would break it. What `pc/ui_enhanced.c` does to the game is hold back a button and load states; what `host.c` and `video.c` do is draw.
 
 | | Original | Enhanced | where |
 |---|---|---|---|
@@ -13,7 +13,6 @@ would break it. What `pc/ui_enhanced.c` does to the game is press buttons, choos
 | water | flickers in every other frame | steady | `host.c`, `video.c` |
 | sprite limit | the console's | none, or as chosen | `video.c` |
 | retry, rewind, fast forward | no | yes | `ui_enhanced.c`, `window.c` |
-| lost life, door, demonstrations already seen | as they are | after 2/3 of a second at the speed of fast forward; demonstrations are skipped | `enhanced_hurry`, `enhanced_pad` |
 | the 30-minute clock, field time, best times | hidden | shown when they matter, always or never | `enhanced_clocks` |
 | Start held to skip a field's introduction | pauses the field from the second attempt on, a quirk of the original | does not | `enhanced_pad` |
 | saving at each new field and when closing | yes | yes | `enhanced_checkpoint`, `leave` |
@@ -43,7 +42,8 @@ Size: S is small, M medium, L large.
 
 ## Looked at and left out
 - Changed physics: late jumps after an edge, a softer line, variable jumps. It would be another game, and recordings would break.
-- Shorter door and death code. Going fast does the same without changing what recordings contain.
+- Shorter waits after a lost life or at a door. It was built, by running faster there, and taken out again: the music stopped each time.
+- Showing each picture 2 or 4 times to follow a display of 120 or 240 Hz: on a real one of 239 Hz pictures came late and were left out.
 - Running a frame ahead: she already reacts in the frame that reads the button.
 - High-resolution pictures: they need a second renderer.
 - Larger battery RAM: `umihara.srm` would no longer fit other emulators.

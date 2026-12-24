@@ -455,7 +455,7 @@ void field_intro(void) {
     line_draw();
     sprites_end();
     pad1_released = pad2_released = 0;        /* what is held now does not count as pressed */
-    if (!(game_flags & GAME_DEMO)) {
+    if (!(game_flags & GAME_DEMO) && host_field_alone < 0) {
         screen_on();
         do {
             nmi_flags |= NMI_FRAME_READY;

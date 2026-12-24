@@ -57,15 +57,26 @@ bool file_rename(const char *from, const char *to);   /* replaces */
 void file_remove(const char *path);
 int64_t file_time(const char *path);                  /* seconds since 1970, 0 = no such file */
 bool files_find_roms(const char *folder, void (*each)(const char *path));   /* .sfc and .smc files of the right size */
+bool files_folders(const char *folder, void (*each)(const char *name));     /* the folders in it, by name; false = there is no such folder */
 void dialog_start(void);                              /* the platform's own "open file", without stopping the window */
 enum { DIALOG_NONE, DIALOG_OPEN, DIALOG_CHOSEN, DIALOG_CANCELLED, DIALOG_MISSING };
 int dialog_result(char *path, size_t n);
 bool screenshot_write(const char *path, const uint32_t *xrgb, int w, int h);
 
+/* ---- ui_mods.c ---- */
+enum { MODS_MOST = 32 };
+typedef struct { char name[120]; bool on, there; } Mod;
+extern Mod mods[MODS_MOST];                           /* later ones win */
+extern int mod_count;
+void mods_look(void);                                 /* what is in mods/ now, and which of them are on */
+void mods_write(void);
+bool assets_there(void);                              /* is there a folder "assets"? */
+bool assets_read(char *err, size_t n);                /* it and the mods into rom[]. A mod with a mistake is switched off, and the player told */
+bool assets_unpack(char *err, size_t n);              /* rom[] into the folder "assets" */
+
 /* ---- ui_enhanced.c: around the game, never in its memory ---- */
 void enhanced_begin(void);                            /* the best times */
 void enhanced_checkpoint(void);                       /* once before each logic frame */
-bool enhanced_hurry(void);                            /* nothing to do but wait: go fast */
 uint16_t enhanced_pad(int player, uint16_t pad);      /* what the game gets for it */
 void enhanced_went_back(bool to_a_field);             /* a state was loaded, or time was rewound */
 bool enhanced_can_retry(void);
@@ -73,9 +84,19 @@ void enhanced_retry(void);
 bool enhanced_in_game(void);                          /* a game of the player's own is going on: not the title, a demo or a recording */
 const char *enhanced_clocks(void);                    /* the line to show, or "" */
 
+/* ---- ui_editor.c: the stage editor. docs/editor.md ---- */
+void editor_open(void);                               /* at the next checkpoint; from the menu */
+bool editor_checkpoint(void);                         /* before each logic frame. True: the game is to go on at once, whatever else is waiting */
+bool editor_busy(void);                               /* the player's own game waits meanwhile: nothing of it may be saved */
+uint16_t editor_pad(uint16_t pad);                    /* while a stage is tried out: writes down what is pressed, or plays that back */
+const char *editor_tag(void);                         /* a line over the picture then, or NULL */
+void editor_leaving(bool at_checkpoint);              /* the program ends: brings the player's game back, keeps unsaved work */
+void editor_draw_reset(void);
+bool editor_test(const char *action);                 /* scripted, for tests */
+
 /* ---- menu.c ---- */
 enum MenuPage { PAGE_MAIN, PAGE_SAVE, PAGE_LOAD, PAGE_VIDEO, PAGE_SOUND, PAGE_CONTROLS, PAGE_GAME, PAGE_SOUND_TEST, PAGE_EXTRAS, PAGE_HELP,
-                PAGE_ABOUT, PAGE_ASK, PAGE_WELCOME, PAGE_COUNT };
+                PAGE_ABOUT, PAGE_ASK, PAGE_WELCOME, PAGE_MODS, PAGE_COUNT };
 void menu_run(int page);                              /* returns when the game goes on; only from frontend_checkpoint. PAGE_ASK: reset? */
 bool menu_start_screen(char *path, size_t n, const char *trouble);     /* asks for the ROM; false = the player gave up */
 void menu_draw_reset(void);
@@ -90,6 +111,7 @@ extern SDL_Renderer *renderer;
 extern SDL_Window *window;
 extern double mouse_x, mouse_y, mouse_wheel;          /* output pixels */
 extern bool mouse_moved, mouse_clicked, mouse_back, mouse_down;
+extern bool (*window_event_hook)(const SDL_Event *);  /* sees every event first; true = nobody else needs it */
 extern char dropped_file[1024];                       /* a file dropped on the window; the reader empties it */
 void say(const char *format, ...);                    /* a line at the bottom of the picture for a few seconds */
 void say_next(const char *text);                      /* after the present one */

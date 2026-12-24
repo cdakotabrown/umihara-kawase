@@ -8,7 +8,7 @@ Any of these will do:
 - put the file next to the program, under any name, before starting it;
 - `umihara path/to/rom.sfc` on the command line.
 
-The program takes what it needs into a file of its own, `umihara.pak`, and never asks for the ROM again. A ROM inside a ZIP must be unpacked first.
+The program writes the game's pictures, stages and sounds as ordinary files into the folder `assets`, and never asks for the ROM again. A ROM inside a ZIP must be unpacked first.
 
 ## Playing
 Reach the door of each field. Cast the line with a direction held; the hook sticks in walls and creatures. While you hang, up lets the line out
@@ -40,14 +40,11 @@ All of these can be changed in the menu under Controls. Esc always opens the men
 what is printed on yours.
 
 **Enhanced and Original** (menu, Game, Play style). The rules, the physics and the enemies are the same in both, so recordings play in both.
-- **Enhanced**, the normal one: a wide view, steady water, each picture one frame sooner after a button, retry, rewind, fast forward, shorter waits, the clocks.
+- **Enhanced**, the normal one: a wide view, steady water, each picture one frame sooner after a button, retry, rewind, fast forward, the clocks.
 - **Original**: as on the console. The 4:3 view, its sprite limit and its flickering water, and none of the aids. Settings that Original decides
   are grey in the menu; your own values come back when you return to Enhanced. Saved states, scaling, volumes and keys work in both.
 
 **Retry**: back to the beginning of the attempt, with the lives, score and clock you had then. Rewinding takes a retry back.
-
-**Shorter waits**: a lost life, a door, and technique demonstrations you have already seen since starting the program go by quickly, without sound. In
-the ending, holding the jump button does the same. Switch it off under Game.
 
 **The clocks**: the game gives you 30 minutes in all but never shows them. Once they are used up, doors from field 12 on lead to the last
 field, and each lost life costs 20 seconds. The line at the top shows them, the time in this field and your best for it: in the first seconds, in a pause and in
@@ -69,15 +66,18 @@ empty, the menu opens by itself; plug it in again at any time.
 | Video | fullscreen, window size, scaling, pixel shape, view width, place of score and time in a wide view, steady water, the console's sprite limit, waiting for the display |
 | Sound | volume, music, effects, sample playback, sound delay, sound test |
 | Controls | keys and buttons for each player, player 2 plays too, left stick, its dead zone, back to normal |
-| Game | play style, saving by itself, shorter waits, the clocks, rewind on or off, fast forward speed (2 to 10 times), pause in the background, rumble (off at first; for a catch and a lost life) |
-| Extras | sound test, export, your folder, about |
+| Game | play style, saving by itself, the clocks, rewind on or off, fast forward speed (2 to 10 times), pause in the background, rumble (off at first; for a catch and a lost life) |
+| Extras | sound test, stage editor, mods, your folder, about |
 | Help | the most useful keys as they are set now |
 
 **Wider picture**: Video, View width shows more of the field to the left and right: 16:10, 16:9, or whatever fits the window. "4:3" is what the
 console showed.
 
-**Sound test, export**: under Extras. The export writes the game's pictures, maps and sounds as ordinary files into `export/`; `--build` makes a pak
-from an edited copy.
+**Stage editor**: Extras, Stage editor. Build stages with the mouse, or change those of the game; drop Umihara anywhere and play from there. [editor.md](editor.md)
+
+**Mods**: the game is made of ordinary files, in `assets/`: PNG pictures, WAV sounds, stages, texts. To change something, copy the file into a folder of
+your own in `mods/`, under the same name, and change the copy: `mods/Red girl/graphics/girl.png`. It counts at the next start, or at once with Extras, Mods, "Read the files again".
+There you also turn mods on and off. What each file is: [assets.md](assets.md).
 
 **States**: a quick save, six slots and "Before loading". Every load first keeps the moment you leave there, so pressing F7 by mistake
 costs nothing. Rewinding reaches back up to five minutes.
@@ -97,14 +97,16 @@ They are next to the program if that folder is writable, otherwise in your user 
 
 | | |
 |---|---|
-| `umihara.pak` | the game's pictures, music and fields, taken from your ROM. Copy it together with the program to move to another computer |
+| `assets/` | the game's pictures, music and stages, taken from your ROM. Copy it together with the program to move to another computer. Deleted, it is made again from the ROM |
+| `mods/`, `umihara.mods` | your changes, a folder for each mod, and which of them are on. `mods/My stages` is what the stage editor saved |
+| `unsaved stage.tmj` | what was open in the stage editor when the program was closed; it is offered again there |
+| `umihara.pak` | from older versions; not needed once `assets/` is there |
 | `umihara.srm` | the cartridge's battery memory: recordings, written within two seconds. `.bak` is the copy from the last start, used if the file is missing or damaged; a damaged one is kept as `.damaged` |
 | `umihara.srm.before-load`, `-2`... | your recordings from before a saved state or rewinding brought older ones back. That only happens in the replay menu and while a recording plays. To use one, close the game and rename it to `umihara.srm` |
 | `umihara.ini` | settings. A file that is no text is put aside as `umihara.ini.damaged` |
 | `states/` | saved states, with a small picture each |
 | `umihara.times` | your best time for each field and door, as text: field (hexadecimal), door, frames of 1/60 second |
 | `screenshots/` | F12 |
-| `export/` | what Extras, Export wrote |
 | `gamecontrollerdb.txt` | optional, yours: descriptions of controllers SDL does not know, from <https://github.com/mdqinc/SDL_GameControllerDB> |
 
 Each file is first written whole under another name (`.new`) and then takes the old one's place, so a crash, a power cut or a full disk
@@ -125,8 +127,8 @@ names the program does not know are kept. A value it cannot use is reported at t
 
 ## Command line
 ```
-umihara [ROM or umihara.pak] [--fullscreen] [--folder PATH]
-umihara --import ROM PAK          make umihara.pak without starting the game
+umihara [ROM] [--fullscreen] [--folder PATH]
+umihara --import ROM PAK          put what is needed of the ROM into one file, for tests and tools
 umihara --export PAK FOLDER       write pictures, sounds and maps as ordinary files
 umihara --build FOLDER PAK        make a pak from an edited export
 ```

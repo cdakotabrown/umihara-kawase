@@ -5,17 +5,18 @@ written from the original's machine code and compared with it routine by routine
 processor nor its sound processor runs in the program.
 
 **You need your own ROM.** Nothing of the game is in this folder or in the packages. At its first start the program asks for the ROM
-(Umihara Kawase, Japan, 1 MiB, SHA-1 `c4da5c1aaf998f0c7114adff0436246728a2139e`), takes pictures, music and fields from it into a file
-`umihara.pak`, and never needs the ROM again.
+(Umihara Kawase, Japan, 1 MiB, SHA-1 `c4da5c1aaf998f0c7114adff0436246728a2139e`), writes its pictures, music and stages as ordinary
+files into the folder `assets`, and never needs the ROM again.
 
 ## Playing
 Start the program and drop the ROM on its window. Arrows walk and aim, Z jumps, X throws the line, Enter pauses, Esc opens the menu, F1 helps.
 A controller works at once. The rest is in [docs/playing.md](docs/playing.md): all keys, your files, settings, the command line, and what to do when
 something is wrong.
 
-There are two play styles. **Enhanced**, the normal one, has a wide picture, retry, rewind, shorter waits, steady water and less delay after a button; **Original**
-is as on the console. The game's logic is the same in both ([docs/ENHANCED.md](docs/ENHANCED.md)). In both: saving by itself, saved states, screenshots, keys and buttons of your choice, and exporting the game's graphics, maps and sounds to ordinary files, which can be edited and
-packed again ([docs/assets.md](docs/assets.md)).
+There are two play styles. **Enhanced**, the normal one, has a wide picture, retry, rewind, steady water and less delay after a button; **Original**
+is as on the console. The game's logic is the same in both ([docs/ENHANCED.md](docs/ENHANCED.md)). In both: saving by itself, saved states, screenshots, keys and buttons of your choice, and:
+- a **stage editor**: build stages with the mouse, drop Umihara anywhere and play from there ([docs/editor.md](docs/editor.md));
+- **mods**: the game's graphics, stages and sounds are PNG, WAV, Tiled and JSON files, and a folder in `mods/` replaces any of them ([docs/assets.md](docs/assets.md)).
 
 ## Building
 A C compiler (gcc or clang) and SDL2 2.0.18 or later are enough. No ROM is needed to build.
@@ -43,7 +44,7 @@ two archives in `build/dist/` and checks them. This one needs the ROM, to prove 
 |---|---|
 | Linux x86-64, gcc and clang | every check below |
 | Linux x86-64, the package | needs glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35); run on a newer one only |
-| Windows x86-64, MinGW-w64, by make and by CMake | under Wine only, not yet on a real Windows |
+| Windows x86-64, MinGW-w64, by make and by CMake | the window tests under Wine; the package by make also on one real Windows PC |
 | macOS, ARM64, MSYS2, Visual Studio | **not tried**: the code is written for them, nobody has built it there |
 
 ## How it is verified
@@ -57,7 +58,7 @@ The ROM is the reference for everything. `make test` runs a short form of all ch
 - **The whole game**: `tools/pclockstep.py` plays the same keys in the program and in Mesen2 and compares memory every logic frame, and pictures:
   [docs/parity.md](docs/parity.md).
 - **Sound**: the driver's writes to the sound chip, in order, against the original program's: [docs/sound.md](docs/sound.md).
-- **Picture, states, assets, window**: [docs/video.md](docs/video.md), [docs/state.md](docs/state.md), [docs/assets.md](docs/assets.md), `tools/check_frontend.py`.
+- **Picture, states, assets, window**: [docs/video.md](docs/video.md), [docs/state.md](docs/state.md), [docs/assets.md](docs/assets.md), [docs/editor.md](docs/editor.md), `tools/check_frontend.py`.
 - **Compilers**: `packaging/compare_builds.py`: gcc, clang, unsigned `char` as on ARM, address and undefined behaviour sanitizers, and the Windows
   program under Wine give the same memory, picture and sound for the same keys.
 
@@ -79,5 +80,5 @@ The ROM is the reference for everything. `make test` runs a short form of all ch
 This project's own code and documents: MIT ([LICENSE](LICENSE)). The licence does not cover the game.
 
 The program contains [SDL2](https://libsdl.org) (zlib licence), a small part of LakeSnes (MIT, `pc/lakesnes`) and glyphs of the
-font named in `pc/font/OFL.txt` (SIL Open Font License). Umihara Kawase belongs to its makers; this project is not connected with them. An
-`umihara.pak`, an export, saved states and screenshots contain their work: do not pass them on.
+font named in `pc/font/OFL.txt` (SIL Open Font License). Umihara Kawase belongs to its makers; this project is not connected with them. The folder
+`assets`, saved states and screenshots contain their work: do not pass them on.

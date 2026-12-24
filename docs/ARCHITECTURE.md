@@ -1,7 +1,7 @@
 # Architecture
 
 The game is readable C working on a copy of the console's memory. No Super Famicom processor is emulated. The player's ROM is read once,
-and every start after that uses `umihara.pak`.
+and every start after that uses the files in `assets/`.
 
 ![Buttons go from the window to the host, which runs one frame of the game's logic; the logic changes the memory, the renderer draws the memory, and picture and sound go back to the window. The ROM is imported once into umihara.pak.](architecture.svg)
 
@@ -41,4 +41,5 @@ the original drew them. 99.1 % of the original's decoded instructions ran inside
 | Renderer | [`pc/video.c`](../pc/video.c) | [`docs/video.md`](video.md) |
 | Sound | [`c/sound.c`](../c/sound.c), [`c/spcdriver.c`](../c/spcdriver.c), [`pc/native_sound.c`](../pc/native_sound.c) | [`docs/sound.md`](sound.md) |
 | Window, menu, controls | [`pc/window.c`](../pc/window.c), [`pc/menu.c`](../pc/menu.c), [`pc/settings.c`](../pc/settings.c), `pc/ui_*.c` | [`docs/playing.md`](playing.md) |
-| Asset import and export | [`pc/assets.c`](../pc/assets.c), `pc/assets_*.c` | [`docs/assets.md`](assets.md) |
+| Stage editor | [`pc/ui_editor.c`](../pc/ui_editor.c), `pc/stageedit.c`, `pc/stageart.c` | [`docs/editor.md`](editor.md) |
+| Assets as files, mods | [`pc/assets.c`](../pc/assets.c), `pc/assets_*.c` | [`docs/assets.md`](assets.md) |

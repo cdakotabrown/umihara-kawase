@@ -1,6 +1,6 @@
-/* The Enhanced play style, as far as it is not a matter of drawing (host.c, video.c): retrying a field, saving by itself, shorter waits,
- * clocks and best times. All of it looks at the game's memory and never writes there; what it does to the game is press buttons,
- * choose the pace, and load states. So recordings, demos and the comparison with the original stay what they are. docs/ENHANCED.md */
+/* The Enhanced play style, as far as it is not a matter of drawing (host.c, video.c): retrying a field, saving by itself, clocks and
+ * best times. All of it looks at the game's memory and never writes there; what it does to the game is hold back a button
+ * and load states. So recordings, demos and the comparison with the original stay what they are. docs/ENHANCED.md */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,7 +12,7 @@
 
 enum { SECOND = 60 };                                 /* frames, as the game counts them */
 
-bool enhanced_in_game(void) { return game_flags & GAME_RUNNING && !(game_flags & GAME_REPLAY); }
+bool enhanced_in_game(void) { return !editor_busy() && game_flags & GAME_RUNNING && !(game_flags & GAME_REPLAY); }
 static bool demonstration(void) { return stage_flags & STAGE_INPUT_LOCKED; }    /* of a technique, before a field */
 static bool leaving(void) { return girl.exit_timer | girl.exit_door; }
 
@@ -104,23 +104,19 @@ static void tell_time_left(void) {
 
 /* ================================================ once per frame ================================================ */
 
-static u8 seen[256 / 8];                              /* demonstrations, since the program started */
-static bool demonstrated, swallow_start;
-static int waiting;                                   /* frames of a death or a door so far */
+static bool swallow_start;
 
 void enhanced_checkpoint(void) {
     static bool left;
     if (!enhanced_in_game()) {
         if (!(game_flags & GAME_REPLAY)) saved_stage = -1;
-        waiting = 0;
         left = false;
         return;
     }
     u8 stage = stage_id;
-    if (demonstration()) { demonstrated = true; return; }
+    if (demonstration()) return;
     if (state_here() == RESUME_STAGE && stage_frame == 0) {          /* the attempt begins */
         char err[256];
-        if (demonstrated) { seen[stage >> 3] |= 1 << (stage & 7); demonstrated = false; }
         free(start.data);
         start.data = state_pack(&start.size, err, sizeof err);
         start.field = stage; start.spare = lives; start.clock = time_left;
@@ -133,22 +129,11 @@ void enhanced_checkpoint(void) {
     }
     if (leaving() && !left) field_done();
     left = leaving();
-    waiting = left || girl.death ? waiting + 1 : 0;
     tell_time_left();
 }
 
-bool enhanced_hurry(void) {
-    enum { SEE_IT = 40 };                             /* what happened must be seen, and heard */
-    if (!setting_now(&settings.skip_waits) || !enhanced_in_game() || stage_flags & STAGE_PAUSED) return false;
-    if (stage_flags & STAGE_ENDING) return input_game_held() & (BTN_B | BTN_X);
-    return waiting > SEE_IT;
-}
-
 uint16_t enhanced_pad(int player, uint16_t pad) {
-    static bool press;
     if (player || !style_enhanced() || !enhanced_in_game()) return pad;
-    if (setting_now(&settings.skip_waits) && demonstration() && seen[(u8)stage_id >> 3] >> (stage_id & 7) & 1)
-        return (press = !press) ? BTN_B : 0;          /* any of its buttons ends it, but only a new press */
     /* The game remembers Start from the attempt before: held to skip the introduction, it would pause the field at once */
     if (!(pad & BTN_START)) swallow_start = false;
     return swallow_start ? pad & ~BTN_START : pad;

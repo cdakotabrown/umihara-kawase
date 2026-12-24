@@ -91,6 +91,16 @@ void host_busy(void);
 static inline void host_busy(void) {}
 #endif
 
+/* Not in the original: instead of the title, play this field and nothing else, again and again, without its introduction (the stage editor,
+ * umihara_headless --field). -1 = the whole game. host_field_over is told after each attempt. */
+#ifdef UMIHARA_PROGRAM
+extern int host_field_alone;
+void host_field_over(bool cleared);
+#else
+enum { host_field_alone = -1 };
+static inline void host_field_over(bool cleared) { (void)cleared; }
+#endif
+
 /* writes to PPU/APU/DMA registers go through these (c/tests/harness.c just logs them) */
 void hw_write8(u16 reg, u8 v);
 void hw_write16(u16 reg, u16 v);

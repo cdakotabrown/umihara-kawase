@@ -1,11 +1,29 @@
-# The game's assets: umihara.pak and the export folder
+# The game's assets: ordinary files, and mods
 
-The player gives the program their own ROM once. It makes `umihara.pak`, and from then on runs from that file alone. The C keeps reading
-from `rom[]` at the original's addresses; `assets_load` fills only the parts that are data, and the rest stays 0.
-Pak, folder and everything in them come from the player's ROM: they are not for git and not for passing on.
+The player gives the program their own ROM once. It writes the game's pictures, stages, sounds and texts as ordinary files into `assets/`, and from
+then on reads those at every start. Nothing has to be packed: change a file, and it counts at the next start, or at once with menu, Extras, Mods, "Read the files again".
+The C keeps reading from `rom[]` at the original's addresses; only the parts that are data are filled, and the rest stays 0.
+Everything in `assets/` comes from the player's ROM: it is not for git and not for passing on.
+
+## Mods
+A mod is a folder in `mods/` with only the files that it changes, under the same names as in `assets/`:
+
+    mods/Night garden/themes/theme0.json
+    mods/Night garden/stages/02.tmj
+
+It is laid over `assets/`, which stays as it is. A new folder is on at once; menu, Extras, Mods turns mods on and off. `umihara.mods` keeps the list, one line each,
+`+` on and `-` off; a mod further down wins over those above it. A mod with a mistake is switched off, and the program says which file is wrong and why.
+What the stage editor saves is a mod, too: `mods/My stages` ([editor.md](editor.md)).
+
+The game has room for 14 more stages: `stages/XX.tmj` with a number that `assets/stages/` does not have (`stage_spare` in `pc/assets.c`). A door of another stage has to lead there.
+
+A mod that contains the game's pictures or sounds, changed or not, contains its makers' work. Pass on only what you made yourself.
+
+## The pak
+Older versions kept everything in one file, `umihara.pak`. If there is one and no `assets/`, it is unpacked once and not needed after that. The tests and tools still use it:
 
     umihara --import ROM PAK          umihara_headless takes the same three
-    umihara --export PAK FOLDER       (also in the program's menu)
+    umihara --export PAK FOLDER       the same files as in assets/
     umihara --build FOLDER PAK
 
 | File | |
@@ -13,7 +31,8 @@ Pak, folder and everything in them come from the player's ROM: they are not for 
 | `cfg/assets.txt` | the catalogue: address, size, kind, name, parameters. No contents. Written by `tools/find_assets.py` |
 | `pc/assets_table.h` | the same for the program, with a checksum of what may not be edited. Written by the same tool, kept in the tree: a build needs no ROM |
 | `pc/assets.c` | catalogue, checks, pak, import, load |
-| `pc/assets_folder.c`, `assets_sound.c` | export and build |
+| `pc/assets_folder.c`, `assets_sound.c` | the folder: writing it, reading it with the mods over it (`assets_load_folder`), single stages (`pc/stage.h`) |
+| `pc/ui_mods.c` | which mods there are and which are on; the first unpacking |
 | `pc/assets_files.c` | PNG, WAV, JSON, zlib, SHA-1, files |
 | `tools/check_assets.py`, `tools/assets_watch.c` | tests |
 
@@ -21,7 +40,7 @@ Pak, folder and everything in them come from the player's ROM: they are not for 
 The ROM must have 1,048,576 bytes, or 512 more with a copier's header, and the SHA-1 `c4da5c1aaf998f0c7114adff0436246728a2139e`. Anything else is
 refused with a sentence that says why. The pak is written under a temporary name and then renamed.
 
-## The pak
+## The format of the pak
 All numbers little-endian. Not compressed (919,321 bytes when unedited; most of it is packed by the game itself already).
 
 | Offset | |

@@ -40,5 +40,5 @@ bool state_load(const char *path, char *err, size_t n);   /* works after a resta
 void state_rewind_enable(bool on);  bool state_rewind_step(void);    /* one logic frame back; false = nothing left */
 /* pc/settings.h */ extern struct Settings settings;  bool settings_load(const char *path);  bool settings_save(const char *path);
 ```
-Files of the player (`umihara.pak`, `umihara.srm`, `umihara.ini`, `states/`, screenshots): next to the program if it is writable or already
-holds an `umihara.pak`/`umihara.ini`, else in the per-user folder of `SDL_GetPrefPath("", "umihara")`.
+Files of the player (`assets/`, `mods/`, `umihara.srm`, `umihara.ini`, `states/`, screenshots): next to the program if it is writable or already
+holds an `umihara.ini` or `umihara.pak`, else in the per-user folder of `SDL_GetPrefPath("", "umihara")`.

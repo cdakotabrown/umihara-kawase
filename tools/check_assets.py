@@ -213,8 +213,9 @@ def do_alone(a):
         window = {"SDL_VIDEODRIVER": "offscreen", "SDL_AUDIODRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "UMI_LOG": "1", "UMI_FAST": "1", "UMI_NEW": "1",
                   "UMI_ACTIONS": "400:key=Return,460:key=Return,1000:key+Right,1200:key-Right,1500:memory,1510:quit"}
         code, first, err = play(["./umihara", "my game.smc"], window)
-        check(code == 0 and "Ready. The ROM is not needed" in first and open(away + "/umihara.pak", "rb").read() == open(PAK, "rb").read(),
-              "in an empty folder the program makes umihara.pak from a ROM with a copier's header " + (err or first)[-300:] * (code != 0))
+        built = play(["./umihara_headless", "--build", "assets", "all.pak"], {})[0] if code == 0 else 1
+        check(code == 0 and "Ready. The ROM is not needed" in first and built == 0 and open(away + "/all.pak", "rb").read() == open(PAK, "rb").read(),
+              "in an empty folder the program writes assets/ from a ROM with a copier's header, and that is the whole pak " + (err or first)[-300:] * (code != 0))
         os.remove(rom)
         check(hidden, "the repository, with every ROM in it, is hidden from the program" if hidden else "the system does not let me hide the repository from the program")
         code, second, err = play(["./umihara"], window)
@@ -227,7 +228,7 @@ def do_alone(a):
         if a.quick: todo = [guide("tour:7:A,3E", 2500), guide("song:1:2", 1200), guide("song:1:7", 1200)]
         def work(t):
             args = ["--hash", "10", "--frames", str(t[1])]
-            code, out, err = play(["./umihara_headless", "umihara.pak"] + args, {"ASSET_GUIDE": t[0], "ASSET_STRICT": "1"})
+            code, out, err = play(["./umihara_headless", "assets"] + args, {"ASSET_GUIDE": t[0], "ASSET_STRICT": "1"})
             code2, out2, _ = run([GUIDE, ROM] + args, {"ASSET_GUIDE": t[0]})
             n = out.count("HASH")
             return code == code2 == 0 and out == out2 and n > t[1] // 12, "alone, %s: %d frames as from the ROM %s" % (t[0], n, err[:200])

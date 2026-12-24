@@ -1,0 +1,482 @@
+# What the C reads from the ROM as data. Written by tools/find_assets.py: addresses and names, no contents.
+# CPU address, size, kind, name, parameters ; comment. Kinds and parameters: docs/assets.md
+
+80845C      8 table      system/boot_signature              type=u8 ; copied to $0208
+808464     71 table      system/ppu_registers               type=u8 cols=2 ; register - $2100, value; ends with a negative register
+8084AB      9 table      system/cpu_registers               type=u8 cols=2 ; register - $4200, value
+8089A9     32 table      sound/effect_priority              type=u8
+8089C9     32 table      sound/effect_number                type=u8 ; request -> number for the driver
+808C7C    129 table      maths/secant                       type=u8 cols=16 ; (length / long side - 1) * 256 by short / long * 128
+808E05    257 table      maths/arctangent                   type=u8 cols=16 ; by short / long * 256; 128 = an eighth of a turn
+809487     32 table      player/pose_by_height              type=u16 cols=16
+8094A7     32 table      player/pose_by_distance            type=u16 cols=16
+8096AA     40 table      player/ledge_step                  type=s16 cols=4 ; speed on a ledge: up x, y, down x, y
+8096D2     40 table      player/ledge_grip                  type=s16 cols=4 ; where the hands go: right x, y, left x, y
+809DEB      6 table      player/knocked_poses               type=u8
+809E60    128 table      player/edge_height                 type=u16 cols=8 ; by terrain shape
+809F3F    154 table      player/pose_body_y                 type=s16 cols=11 ; by pose / 2
+809FD9    154 table      player/pose_body_picture           type=u16 cols=11 ; by pose / 2
+80A073    154 table      player/pose_rod_picture            type=u16 cols=11 ; by pose / 2
+80A10D    154 table      player/pose_hand_x                 type=s16 cols=11 ; by pose / 2
+80A1A7    154 table      player/pose_hand_y                 type=s16 cols=11 ; by pose / 2
+80A241    154 table      player/pose_rod_x                  type=s16 cols=11 ; by pose / 2
+80A2DB    154 table      player/pose_rod_y                  type=s16 cols=11 ; by pose / 2
+80A451      6 table      player/flutter_pictures            type=u16
+80A775     20 table      player/sprites_left                type=u16 ; 6 sprite attributes, x, y, size bits (c/scene.c)
+80A789     20 table      player/sprites_right               type=u16 ; 6 sprite attributes, x, y, size bits (c/scene.c)
+80A79D     20 table      player/sprites_ladder              type=u16 ; 6 sprite attributes, x, y, size bits (c/scene.c)
+80A9C0     48 table      scenery/door_sequence              type=u16 cols=12 ; picture offsets, 8 frames each
+80A9F0     16 table      scenery/door_style                 type=u16 ; by theme
+80ABFA      8 table      player/sprawl_speed_ground         type=u8
+80AC02      8 table      player/sprawl_speed_air            type=u8
+80AE80     56 themes     themes/list ; two 24-bit pointers and two zeros for each of 7 themes
+80B1AB     32 table      scenery/edge_shape_top             type=u8 ; terrain above the map, by shape of the first row
+80B1CB     32 table      scenery/edge_shape_bottom          type=u8
+80B253      8 table      scenery/look_step                  type=s16
+80B429     34 table      line/rod_tip_x                     type=s16
+80B44B     34 table      line/rod_tip_y                     type=s16
+80B46D    128 table      line/hook_offset_x                 type=s16 cols=16
+80B4ED    128 table      line/hook_offset_y                 type=s16 cols=16
+80B56D    128 table      line/hook_pictures                 type=u16 cols=16 ; picture and mirroring by angle
+80BD8E      4 table      line/x_bits                        type=u8
+80BE23     16 table      line/cast_direction                type=u8 ; by d-pad, eighths of a turn
+80BE33     32 table      line/direction                     type=s16 cols=2
+80BE53     32 table      line/cast_offset                   type=s16 cols=2
+80CEFD     16 table      line/slope_end_right               type=u8 cols=8
+80CF84     16 table      line/slope_end_left                type=u8 cols=8
+80D116     32 table      line/edge_top                      type=u8 cols=16
+80D136     32 table      line/edge_bottom                   type=u8 cols=16
+80D156     24 table      line/corner_offset_x               type=s16 cols=4
+80D16E     24 table      line/corner_offset_y               type=s16 cols=4
+80D186     16 table      line/corner_kind                   type=u8 cols=8
+80D196      8 table      line/sector_order                  type=u8
+80D23F    192 table      line/shape_rows                    type=u8 cols=8 ; solid pixels of each terrain shape, row by row, bit 7 = left
+80D37D     20 table      line/shank_neighbours              type=s16 cols=2
+80D56C     16 table      line/conveyor_step                 type=s16 cols=4
+80DC35    256 table      line/hook_circle                   type=s16 cols=2 ; radius 12, 64 angles
+80E45B     28 backdrops  scenery/backdrops ; 24-bit pointer per theme
+80E47A     32 palette    palettes/backdrop
+80E4DD     24 table      screens/status_glyphs              type=u8 ; font numbers of the status tiles from $88 on
+80E4F5     12 table      screens/menu_glyphs                type=u8 ; font numbers of tiles $88-$8F, $9C-$9F
+80E568     11 table      scenery/scroll_backdrop            type=u8 ; HDMA: lines, value
+80E595      7 table      scenery/window_menu_in_game        type=u8 ; HDMA: lines, layers
+80E59C      7 table      scenery/window_menu_on_title       type=u8
+80E5A3     19 table      scenery/layers                     type=u8
+80E5B6     21 table      scenery/scroll_text                type=u8
+80E6E6     28 waveinfo   scenery/waves ; 24-bit pointer per theme, speed and pictures
+80EA63     12 cells      screens/pause
+80EA6F     12 cells      screens/pause_blank
+80EDDB    122 table      screens/title_logo                 type=u16 cols=3 ; VRAM address, first tile, count; ends with 0
+80EE55     82 cells      screens/title                      strings=1 ; VRAM address, tiles..., 0; ends with another 0
+80EEA7      6 table      screens/title_cursor               type=u16 ; VRAM addresses
+80EEAD     26 cells      screens/title_stereo               strings=1
+80EEC7     26 cells      screens/title_monaural             strings=1
+80EEE1     16 cells      screens/title_secret_blank
+80EEF1     16 cells      screens/title_secret
+80EF01     32 palette    palettes/title_backdrop
+80EF21     32 palette    palettes/title_text
+80F032      2 cells      screens/title_cursor_blank
+80F034      2 cells      screens/title_cursor_tile
+818000   2048 table      maths/sine                         type=s16 cols=16 ; 1024 steps a turn, 512 = 1.0
+81970B     32 table      terrain/slope                      type=u8 cols=8
+819908    192 table      terrain/shape_columns              type=u8 cols=8 ; solid pixels of each shape, column by column, bit 0 = top
+8199C8    192 table      terrain/shape_rows                 type=u8 cols=8 ; row by row, bit 7 = left
+81A1F3     22 record     enemies/attack_shark               fields=wiggle_until:u16,begin:u16,fire:u16*3,shot:x16,dx:s16,dy:s16,vx:s16,vy:s16,pause:u16
+81A283     22 record     enemies/attack_trout               fields=wiggle_until:u16,begin:u16,fire:u16*3,shot:x16,dx:s16,dy:s16,vx:s16,vy:s16,pause:u16
+81A29E     22 record     enemies/attack_eel                 fields=wiggle_until:u16,begin:u16,fire:u16*3,shot:x16,dx:s16,dy:s16,vx:s16,vy:s16,pause:u16
+81A639     32 table      enemies/scallop_fly_frames         type=u16
+81A659     32 table      enemies/scallop_wait_frames        type=u16
+81A679     32 table      enemies/snail_crawl                type=s16 cols=2
+81A699     32 table      enemies/snail_corner               type=s16 cols=2
+81A6B9     16 table      enemies/snail_surfaces             type=u8
+81A6C9     16 table      enemies/snail_ahead                type=u16
+81A912     16 table      enemies/snail_probe_start_x        type=s16
+81A922     16 table      enemies/snail_probe_start_y        type=s16
+81A932     16 table      enemies/snail_probe_step_x         type=s16
+81A942     16 table      enemies/snail_probe_step_y         type=s16
+81A952     16 table      enemies/snail_probe_back_x         type=s16
+81A962     16 table      enemies/snail_probe_back_y         type=s16
+81A972     32 table      enemies/snail_picture              type=u8 cols=2
+81A992     16 table      enemies/snail_picture_slope        type=u8 cols=8
+81A9A2      4 table      enemies/snail_probe_slope_y        type=s16
+81ADCF     14 table      enemies/pufferfish_turn            type=u16
+81B3F1     12 record     enemies/anemone_floor              fields=rest:u16,move:x16,aim:x16,muzzle:u8*4,shot:x16
+81B3FD     12 record     enemies/anemone_wall_left          fields=rest:u16,move:x16,aim:x16,muzzle:u8*4,shot:x16
+81B409     12 record     enemies/anemone_wall_right         fields=rest:u16,move:x16,aim:x16,muzzle:u8*4,shot:x16
+81B415     12 record     enemies/anemone_purple             fields=rest:u16,move:x16,aim:x16,muzzle:u8*4,shot:x16
+81B5E4     12 table      enemies/anemone_shoot_frames       type=u16
+81B7C8      8 table      enemies/catfish_ball_x             type=s16 cols=2
+81B87B     14 table      enemies/tadpole_speed              type=s16
+81B889     14 table      enemies/tadpole_frame_step         type=u16
+81B989     12 table      enemies/tadpole_spit_times         type=u16
+81BAB6     16 table      enemies/froglet_frames             type=u16
+81BD04     12 table      enemies/seahorse_spit_frames       type=u16
+81BE97     10 table      enemies/small_seahorse_frames      type=u16
+81BFF6     32 table      enemies/crab_leg_speed             type=u16
+81C016     32 table      enemies/crab_holes                 type=s16
+81C036     32 table      enemies/crab_hole_widths           type=u16
+81C414     64 table      enemies/rubble_frames              type=u16 cols=4
+81C677    174 table      enemies/school                     type=u16 cols=8 ; three waves for each kind (addresses, then values), turns, formations
+81D3E9    128 table      classes/objects                    type=u16 cols=8 ; class number -> record in bank $81
+81D46C     16 sheet      sprites/school_beakfish            fixed=1
+81D47C     12 record     objects/common                     sheet=common frames=17 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 1
+81D488     12 record     objects/splash                     sheet=splash frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 2
+81D494     30 record     objects/blind                      sheet=blind frames=6 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 3
+81D4B2     30 record     objects/goldfish                   sheet=goldfish frames=5 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 4
+81D4D0     30 record     objects/eel                        sheet=eel frames=11 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 5
+81D4EE     30 record     objects/scallop                    sheet=scallop frames=6 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 6
+81D50C     30 record     objects/snail                      sheet=snail frames=38 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 7
+81D52A     30 record     objects/bucket                     sheet=bucket frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 8
+81D548     30 record     objects/frog_bucket                sheet=bucket frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 9
+81D566     30 record     objects/flying_fish                sheet=flying_fish frames=4 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 10
+81D584     30 record     objects/small_frog                 sheet=small_frog frames=8 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 11
+81D5A2     30 record     objects/pufferfish                 sheet=pufferfish frames=9 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 12
+81D5C0     30 record     objects/blue_fish                  sheet=blue_fish frames=5 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 13
+81D5DE     30 record     objects/trout                      sheet=trout frames=9 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 15
+81D5FC     30 record     objects/shark                      sheet=shark frames=8 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 16
+81D61A     30 record     objects/thin_fish                  sheet=thin_fish frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 17
+81D638     30 record     objects/flat_fish                  sheet=flat_fish frames=5 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 18
+81D656     30 record     objects/octopus                    sheet=octopus frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 19
+81D674     30 record     objects/octopus_wall               sheet=octopus_wall frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 20
+81D692     30 record     objects/ink                        sheet=ink frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 21
+81D6B0     22 record     objects/minnow                     sheet=minnow frames=4 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 22
+81D6C6     22 record     objects/butterfly_red              sheet=butterfly_red frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 23
+81D6DC     22 record     objects/butterfly_blue             sheet=butterfly_blue frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 24
+81D6F2     30 record     objects/anemone                    sheet=anemone frames=21 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 28
+81D710     30 record     objects/anemone_wall               sheet=anemone_wall frames=21 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 29
+81D72E     12 record     objects/stone                      sheet=stone frames=2 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 30
+81D73A     12 record     objects/fireball                   sheet=fireball frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 31
+81D746     30 record     objects/anemone_purple             sheet=anemone frames=21 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 32
+81D764     30 record     objects/snail_dark                 sheet=snail frames=38 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 33
+81D782     30 record     objects/octopus_up                 sheet=octopus_up frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 34
+81D7A0     30 record     objects/catfish                    sheet=catfish frames=14 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 35
+81D7BE     30 record     objects/extra_life                 sheet=extra_life frames=2 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 47
+81D7DC     30 record     objects/giant_tadpole              sheet=giant_tadpole frames=9 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 48
+81D7FA     30 record     objects/froglet                    sheet=froglet frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 49
+81D818     30 record     objects/giant_seahorse             sheet=giant_seahorse frames=8 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 50
+81D836     30 record     objects/seahorse                   sheet=seahorse frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 51
+81D854     30 record     objects/baby_seahorse              sheet=baby_seahorse frames=3 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 52
+81D872     30 record     objects/big_ink                    sheet=big_ink frames=11 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 53
+81D890     12 record     objects/big_splash                 sheet=big_splash frames=6 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 54
+81D89C     30 record     objects/giant_crab                 sheet=giant_crab frames=15 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 55
+81D8BA     30 record     objects/rubble                     sheet=rubble frames=10 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 56
+81D8D8     30 record     objects/school_beakfish            sheet=school_beakfish frames=2 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 57
+81D8F6     30 record     objects/beakfish                   sheet=beakfish frames=33 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 58
+81D914     30 record     objects/school_bass                sheet=school_beakfish frames=2 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 59
+81D932     30 record     objects/bass                       sheet=bass frames=33 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 60
+81D950     30 record     objects/bubble                     sheet=bubble frames=7 fields=update:x16,appear:x16,move:x16,dizzy:x16,sprites:x24,palette:x8,hook_dx:u8,hook_dy:u8,weight:s16,score:h16,stars_dy:s16,place:x16,birth:x16,half_h:u8,half_w:u8,on_hook:x16,touch:x16 ; class 61
+81D96E      6 record     critters/egg_tumbling              fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D974      6 record     critters/egg                       fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D97A      6 record     critters/minnow                    fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D980      6 record     critters/butterfly                 fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D986      6 record     critters/stone                     fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D98C      6 record     critters/fireball                  fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81D992      6 record     critters/electric_ball             fields=update:x16,flags:x16,half_h:u8,half_w:u8
+81E2B7     30 table      enemies/butterfly_perches          type=s16 cols=2 ; on the girl: x, y; from the fifth row on: bit
+81E63B     64 table      enemies/spark_step                 type=s16 cols=2
+81E67B     24 table      enemies/spark_direction            type=u8 cols=8
+81E693     16 table      enemies/spark_velocity             type=s16 cols=2
+81EC32     32 palette    palettes/text
+81EC52     32 palette    palettes/girl
+81EF16      8 sheet      sprites/empty                      fixed=1
+81F218    128 fieldlist  stages/list ; field id -> header
+81F298     37 field      stages/00 ; FIELD 0
+81F2BD     37 field      stages/01 ; FIELD 1
+81F2E2     37 field      stages/02 ; FIELD 2
+81F307     37 field      stages/03 ; FIELD 3
+81F32C     37 field      stages/04 ; FIELD 4
+81F351     37 field      stages/05 ; FIELD 10
+81F376     37 field      stages/06 ; FIELD 6
+81F39B     37 field      stages/07 ; FIELD 7
+81F3C0     37 field      stages/08 ; FIELD 8
+81F3E5     37 field      stages/09 ; FIELD 11
+81F40A     37 field      stages/0A ; FIELD 14
+81F42F     37 field      stages/0B ; FIELD 15
+81F454     37 field      stages/0C ; FIELD 12
+81F479     37 field      stages/0D ; FIELD 17
+81F49E     37 field      stages/0E ; FIELD 20
+81F4C3     37 field      stages/0F ; FIELD 21
+81F4E8     37 field      stages/10 ; FIELD 22
+81F50D     37 field      stages/12 ; FIELD 26
+81F532     37 field      stages/14 ; FIELD 18
+81F557     37 field      stages/16 ; FIELD 38
+81F57C     37 field      stages/1C ; FIELD 30
+81F5A1     37 field      stages/24 ; FIELD 45
+81F5C6     37 field      stages/25 ; FIELD 24
+81F5EB     37 field      stages/26 ; FIELD 35
+81F610     37 field      stages/27 ; FIELD 5
+81F635     37 field      stages/28 ; FIELD 48
+81F65A     37 field      stages/29 ; FIELD 47
+81F67F     37 field      stages/2A ; FIELD 52
+81F6A4     37 field      stages/2B ; FIELD 42
+81F6C9     37 field      stages/2C ; FIELD 34
+81F6EE     37 field      stages/2D ; FIELD 50
+81F713     37 field      stages/2E ; FIELD 43
+81F738     37 field      stages/2F ; FIELD 57
+81F75D     37 field      stages/30 ; FIELD 55
+81F782     37 field      stages/31 ; FIELD 33
+81F7A7     37 field      stages/32 ; FIELD 31
+81F7CC     37 field      stages/33 ; FIELD 23
+81F7F1     37 field      stages/34 ; FIELD 28
+81F816     37 field      stages/35 ; FIELD 37
+81F83B     37 field      stages/36 ; FIELD 41
+81F860     37 field      stages/37 ; FIELD 16
+81F885     37 field      stages/38 ; FIELD 29
+81F8AA     37 field      stages/39 ; FIELD 46
+81F8CF     37 field      stages/3A ; FIELD 51
+81F8F4     37 field      stages/3B ; FIELD 40
+81F919     37 field      stages/3C ; FIELD 49
+81F93E     37 field      stages/3D ; FIELD 25
+81F963     37 field      stages/3E ; FIELD 56
+81F988     37 field      stages/3F ; FIELD 36
+82883E     70 table      movers/partial_tiles               type=u16 cols=1 ; terrain ids of an edge at each height, 8 pixels; two overlapping views and two pillar tips
+829263     17 table      movers/wave_picture                type=u8 ; by stage: -8..-1 sinking, 0-7 rising, 8 up
+829274     34 table      movers/wave_shape_up               type=u16
+829296     34 table      movers/wave_shape_down             type=u16
+82A1CF     32 table      movers/path_speed                  type=s16 ; by kind of column
+82A1EF     32 table      movers/path_highest                type=u16 ; by kind of column
+82A20F     32 table      movers/path_delay                  type=u16 ; by kind of column
+82A22F     16 table      movers/path_shapes_down            type=u16
+82A23F     16 table      movers/path_shapes_up              type=u16
+82A75B    128 table      classes/movers                     type=u16 cols=8 ; class number -> record in bank $82
+82A7DC     15 record     movers/class00                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A7EB     15 record     movers/class05                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A7FA     15 record     movers/class06                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A809     15 record     movers/class07                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A818     15 record     movers/class08                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A827     15 record     movers/class09                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A836     15 record     movers/class10                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A845     15 record     movers/class11                     sheet=hanging_block frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A854     15 record     movers/class12                     sheet=shutter frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A863     15 record     movers/class14                     sheet=pillar frames=13 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A872     15 record     movers/class15                     sheet=pillar frames=13 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A881     15 record     movers/class16                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A890     15 record     movers/class17                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A89F     15 record     movers/class24                     sheet=bridge frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8AE     15 record     movers/class25                     sheet=bridge_loose frames=16 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8BD     15 record     movers/class28                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8CC     15 record     movers/class29                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8DB     15 record     movers/class30                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8EA     15 record     movers/class31                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A8F9     15 record     movers/class32                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A908     15 record     movers/class33                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A917     15 record     movers/class34                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A926     15 record     movers/class35                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A935     15 record     movers/class36                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A944     15 record     movers/class38                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A953     15 record     movers/class39                     sheet=loop_lift frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A962     15 record     movers/class40                     sheet=boss_door frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A971     15 record     movers/class41                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A980     15 record     movers/class42                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A98F     15 record     movers/class43                     sheet=none frames=0 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A99E     15 record     movers/class44                     sheet=loop_lift_spikes frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9AD     15 record     movers/class45                     sheet=loop_lift_spikes frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9BC     15 record     movers/class46                     sheet=loop_lift_spikes frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9CB     15 record     movers/class47                     sheet=loop_lift_spikes frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9DA     15 record     movers/class48                     sheet=loop_lift_metal frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9E9     15 record     movers/class49                     sheet=loop_lift_metal frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82A9F8     15 record     movers/class50                     sheet=loop_lift_metal frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA07     15 record     movers/class51                     sheet=loop_lift_metal frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA16     15 record     movers/class52                     sheet=loop_lift_metal frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA25     15 record     movers/class53                     sheet=lift_stone frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA34     15 record     movers/class54                     sheet=loop_lift_wood frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA43     15 record     movers/class55                     sheet=loop_lift_wood frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA52     15 record     movers/class56                     sheet=lift_metal frames=1 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA61     15 record     movers/class57                     sheet=lift_spikes frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA70     15 record     movers/class58                     sheet=lift_stone frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA7F     15 record     movers/class59                     sheet=lift_stone frames=2 fields=update:x16,init:x16,place:x16,register:x16,draw:x16,sprites:x24,palette:x8,first_picture:u8
+82AA8E     12 replaylist replays/list ; 24-bit pointer, field
+82B578      8 table      menu/lines_in_game                 type=u16 ; addresses of texts
+82B580     10 table      menu/lines_on_title                type=u16
+82B615      4 table      menu/lines_in_replay               type=u16
+82B6E7     16 table      menu/recent_texts                  type=u16 ; by theme, cleared, unfinished
+82B7B4     16 table      menu/saved_texts                   type=u16
+82B8AA     16 table      menu/keyboard_rows                 type=u16
+82BA6D      6 table      menu/keyboard_pictures             type=u16 ; colour and character
+82BD90    965 menutext   menu/texts ; the replay menu's strings, one after the other
+82C308      8 table      system/sram_signature              type=u8
+82C7A1     12 cells      screens/field
+82C7AD     16 cells      screens/field_blank
+82C7BD     20 cells      screens/field_digits
+82CD95     30 table      tutorial/list                      type=u16 cols=2 ; field, script address; ends with a negative field
+82CDB3     58 tutorial   tutorial/field00 ; blocks, starting places, buttons
+82CDED     32 tutorial   tutorial/field01 ; blocks, starting places, buttons
+82CE0D     42 tutorial   tutorial/field02 ; blocks, starting places, buttons
+82CE37     36 tutorial   tutorial/field03 ; blocks, starting places, buttons
+82CE5B     67 tutorial   tutorial/field04 ; blocks, starting places, buttons
+82CE9E     45 tutorial   tutorial/field27 ; blocks, starting places, buttons
+82CECB     32 palette    palettes/tutorial
+82CEEB    128 gfx        graphics/tutorial_blocks           bpp=4 w=1 h=1 across=4 palette=tutorial
+82CF6B     32 table      tutorial/block_cells               type=u16 cols=4 ; 2x2 tiles by neighbours
+82D118    192 table      staffroll/tile_slots               type=u16 cols=16
+82D4AA     32 palette    palettes/staffroll
+82D4CA   1228 staffroll  staffroll/lines                    lines=52 ; { pixels to the line above, text }, then the texts
+82D996     39 table      system/logo_registers              type=u8 cols=2 ; the same for the publisher's logo
+82DABA    384 cells      screens/logo                       cols=32 ; which tile goes where
+82DDED     26 cells      screens/gameover_text              strings=1
+82DE07      6 table      gameover/pictures                  type=u16 ; addresses of the three
+82DE0D    240 cells      screens/gameover1                  cols=12
+82DEFD    240 cells      screens/gameover2                  cols=12
+82DFED    240 cells      screens/gameover3                  cols=12
+82E0DD    274 table      gameover/sprites                   type=u8 cols=4 ; x, y, tile and attributes; ends with x = y = 0
+82E1EF     32 palette    palettes/gameover_sprites
+838000  28672 gfx        graphics/backdrop0_3               bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+83F000   3888 sheet      sprites/trout
+83FF30    208 sheet      sprites/minnow
+848000  28672 gfx        graphics/backdrop4                 bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+84F000   3072 gfx        graphics/doors                     bpp=4 w=6 h=2 across=2 palette=theme0:0 ; the exit opening and closing
+84FC00   1024 sheet      sprites/bubble
+858000  28672 gfx        graphics/backdrop1                 bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+85F000   3906 map        stages/04
+85FF42    188 sheet      sprites/stone
+868000  28672 gfx        graphics/backdrop2                 bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+86F000   2430 sheet      sprites/common
+86F97E   1664 gfx        graphics/gameover2                 bpp=4 w=1 h=1 across=16 palette=gameover_sprites ; the game copies on past the bank's end
+86FFFE      2 table      gameover/rest                      type=u8 ; start of a tile the bank has no room for
+878000  28672 gfx        graphics/backdrop5                 bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+87F000   3646 map        stages/3A
+87FE3E    444 sheet      sprites/splash
+888000  28672 gfx        graphics/backdrop6                 bpp=4 w=16 h=28 across=2 palette=backdrop ; 256x224 in two columns, for the themes in its name
+88F000   4088 sheet      sprites/big_ink
+898000  28672 gfx        graphics/backdrop_title            bpp=4 w=16 h=28 across=2 palette=title_backdrop
+89F000   2280 sheet      sprites/goldfish
+89F8E8   1807 map        stages/3B
+8A8000  25733 tileset    themes/theme4                      part=a themes=4
+8AE485   4411 map        stages/07
+8AF5C0   2624 sheet      sprites/flat_fish
+8B8000  24831 tileset    themes/theme1                      part=a themes=1
+8BE0FF   4827 map        stages/06
+8BF3DA   3110 map        stages/24
+8C8000  24815 tileset    themes/theme1                      part=b themes=1
+8CE0EF   4494 sheet      sprites/shark
+8CF27D   3458 map        stages/12
+8D8000  22339 tileset    themes/theme0                      part=b themes=0,3
+8DD743   7908 sheet      sprites/giant_tadpole
+8DF627   2344 sheet      sprites/snail
+8DFF4F    176 replay     replays/demo1
+8E8000  21525 tileset    themes/theme0                      part=a themes=0,3
+8ED415   7168 gfx        graphics/title                     bpp=4 w=1 h=1 across=16 palette=title_text
+8EF015   3689 map        stages/2F
+8EFE7E    384 sheet      sprites/lift_spikes
+8F8000  21120 gfx        graphics/girl                      bpp=4 w=3 h=4 across=11 palette=girl ; 24x32, facing left
+8FD280   6654 sheet      sprites/giant_seahorse
+8FEC7E   4151 map        stages/39
+8FFCB5    840 sheet      sprites/bridge_loose
+908000  20438 tileset    themes/theme6                      part=a themes=6
+90CFD6   6204 sheet      sprites/anemone_wall
+90E812   3722 sheet      sprites/blind
+90F69C   2403 map        stages/3E
+918000  20283 tileset    themes/theme2                      part=a themes=2
+91CF3B   6158 sheet      sprites/anemone
+91E749   3754 map        stages/14
+91F5F3   2572 map        stages/30
+928000  19214 tileset    themes/theme4                      part=b themes=4
+92CB0E   5632 gfx        graphics/gameover1                 bpp=4 w=1 h=1 across=16 palette=gameover_sprites
+92E10E   4079 map        stages/27
+92F0FD   3843 map        stages/0A
+938000  17564 tileset    themes/theme2                      part=b themes=2
+93C49C   5150 map        stages/05
+93D8BA   5108 sheet      sprites/beakfish
+93ECAE   4940 map        stages/16
+948000  16530 tileset    themes/theme5                      part=a themes=5
+94C092  14274 tileset    themes/theme5                      part=b themes=5
+94F854   1496 sheet      sprites/scallop
+94FE2C    464 sheet      sprites/boss_door
+958000  13952 gfx        graphics/staffroll_big             bpp=4 w=2 h=2 across=16 palette=staffroll
+95B680  12963 tileset    themes/theme6                      part=b themes=6
+95E923   4891 map        stages/10
+95FC3E    882 sheet      sprites/small_frog
+95FFB0     80 replay     replays/demo3
+968000  10864 sheet      sprites/giant_crab
+96AA70   4701 map        stages/38
+96BCCD   4640 map        stages/32
+96CEED   4557 map        stages/37
+96E0BA   4442 sheet      sprites/octopus
+96F214   3563 map        stages/28
+978000   4550 sheet      sprites/catfish
+9791C6   4404 sheet      sprites/octopus_up
+97A2FA   4361 map        stages/1C
+97B403   4306 map        stages/02
+97C4D5   4281 map        stages/36
+97D58E   4274 map        stages/03
+97E640     32 palette    palettes/logo                      negative=1 ; stored inverted
+97E660   3264 gfx        graphics/logo                      bpp=4 w=1 h=1 across=16 palette=logo
+97F320   3296 map        stages/26
+988000   4234 sheet      sprites/bass
+98908A   4228 map        stages/0B
+98A10E   4228 map        stages/00
+98B192   4202 sheet      sprites/octopus_wall
+98C1FC   4182 sheet      sprites/eel
+98D252   4161 map        stages/34
+98E293   3898 map        stages/35
+98F1CD   3635 map        stages/2D
+998000   4146 map        stages/0E
+999032   4145 map        stages/2C
+99A063   4135 map        stages/2E
+99B08A   4104 map        stages/01
+99C092   4023 map        stages/3C
+99D049   3968 gfx        graphics/rod                       bpp=4 w=2 h=2 across=16 palette=girl ; rod and arm; the last three: her bag
+99DFC9   3941 map        stages/0D
+99EF2E   3819 map        stages/2A
+99FE19    478 sheet      sprites/hanging_block
+9A8000   3898 map        stages/33
+9A8F3A   3892 map        stages/29
+9A9E6E   3870 map        stages/0C
+9AAD8C   3851 map        stages/09
+9ABC97   3757 map        stages/31
+9ACB44   3555 map        stages/25
+9AD927   3494 map        stages/2B
+9AE6CD   3358 map        stages/0F
+9AF3EB   2748 sheet      sprites/big_splash
+9AFEA7    344 sheet      sprites/shutter
+9B8000   3242 sheet      sprites/pufferfish
+9B8CAA   3232 gfx        graphics/staffroll_small           bpp=4 w=1 h=1 across=16 palette=staffroll ; 0-2 are voicing marks
+9B994A   3141 map        stages/3D
+9BA58F   2916 sheet      sprites/blue_fish
+9BB0F3   2260 sheet      sprites/ink
+9BB9C7   2140 map        stages/3F
+9BC223   2016 gfx        graphics/font                      bpp=2 w=1 h=1 across=16 palette=text ; texts of the title, the status lines and the replay menu; the first is number 2
+9BCA03   2016 sheet      sprites/froglet
+9BD1E3   1996 map        stages/08
+9BD9AF   1536 gfx        graphics/hook                      bpp=4 w=2 h=2 across=12 palette=girl
+9BDFAF    256 gfx        graphics/hook_marker               bpp=4 w=1 h=1 across=8 palette=girl
+9BE0AF   1774 sheet      sprites/seahorse
+9BE79D   1742 sheet      sprites/rubble
+9BEE6B   1630 sheet      sprites/bucket
+9BFAEB   1042 sheet      sprites/thin_fish
+9BFEFD    258 sheet      sprites/extra_life
+9C8000   1220 sheet      sprites/pillar
+9C84C4    910 sheet      sprites/fireball
+9C8852    896 sheet      sprites/flying_fish
+9C8BD2    700 sheet      sprites/baby_seahorse
+9C8E8E    416 sheet      sprites/loop_lift_metal
+9C902E    416 sheet      sprites/loop_lift_spikes
+9C91CE    384 sheet      sprites/loop_lift_wood
+9C934E    384 gfx        graphics/waves0                    bpp=2 w=4 h=1 across=1 palette=text ; the water's surface
+9C94CE    384 sheet      sprites/lift_stone
+9C964E    364 sheet      sprites/butterfly_red
+9C97BA    364 sheet      sprites/butterfly_blue
+9C9926    344 sheet      sprites/loop_lift
+9C9A7E    312 sheet      sprites/lift_metal
+9C9BB6    294 replay     replays/demo2                      open=1
+9C9CDC    256 gfx        graphics/waves1                    bpp=2 w=4 h=1 across=1 palette=text ; the water's surface
+9C9DDC    178 sheet      sprites/bridge
+9D8808      4 table      sound/upload_program               type=u16 ; length and address
+9D880C   4417 blank      sound/program1 ; sent to the sound CPU by c/sound.c, but nothing runs it: the pak has none of it
+9D994D     26 table      sound/pitch                        type=u16 ; one octave of semitones and the next C
+9D9967     32 table      sound/echo_filters                 type=s8 cols=8
+9D9987     16 table      sound/gate                         type=u8 ; part of a note that sounds, 128ths
+9D9997     21 table      sound/pan                          type=u8
+9D99AC     16 table      sound/velocity                     type=u8
+9D99BC     16 table      sound/volume_steps                 type=u8
+9D99CC   1056 blank      sound/program2
+9D9DEC      4 table      sound/upload_drums                 type=u16 ; length and address
+9D9DF0     44 table      sound/drum_kit                     type=u8 cols=4 ; sample, pan, echo on, key
+9D9E1C      4 table      sound/upload_end                   type=u16 ; 0 and the start address
+9DA000  61675 sound      sound/data ; songs, effects and samples; its own offsets inside
+808E05   4784 far        maths/far_angles                   limit=1344 ; single bytes, not a range: angles of vectors over 255 pixels
+808CFD    127 far        maths/far_secants                  step=1 ; lengths of vectors over 255 pixels: the index has 8 bits
+80AC0A      4 far        player/far_sprawl1                 step=2 ; speed of the dying poses, read with poses after the last
+80AC68     77 far        player/far_sprawl2                 step=2 ; the same with any other pose: she falls out of the map in one
+80D2FF     64 far        line/far_shape_rows                step=1 ; terrain ids from $C0 on do not exist, but the line meets them outside the map, where other memory is
+819A88     64 far        terrain/far_shape_rows             step=1 ; the same for the girl and the creatures below the map

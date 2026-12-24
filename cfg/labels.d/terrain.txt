@@ -1,0 +1,43 @@
+80E028 LineUpRightSteepLoop ; the line tracer that starts at $80DDE9 (line_clear in c/line.c); one loop per octant pair
+80E07C LineUpLeftFlatLoop
+80E0C5 LineUpLeftSteepLoop
+80E0EF LineRowMasksDown ; 8 masks: rows >= n, then 8: rows < n
+80E0FF LineDown ; straight down, whole tiles at a time
+80E13F LineDownHit
+80E17A LineRowMasksUp ; rows <= n (typos for n = 5, 6: $37, $73), then the last n rows
+80E18A LineUp
+80E1CC LineUpHit
+80E208 LineRight
+80E231 LineLeft
+80E259 LineHit ; A = row mask, X = column: pixel to $C0/$C2, carry set
+80E29E LineLoadTile ; $82 = tile: id to $80, its 8 column masks to $F8-$FF
+80E300 LineLoadColumn ; $82 = tile, $80 = column: that column's mask to $81
+80E320 LineRowBits ; 1 << n
+80E328 LineBitNumbers ; inverse of LineRowBits, 129 entries
+818000 SineTable ; 1024 words, 512 = 1.0
+818800 TerrainSolidAtKeepXY ; X, Y = pixel; Z = free; ported: c/terrain.c
+818850 TerrainColumnBits ; $80 >> n
+818858 TerrainSolidAt ; the same; returns X = id, right neighbour's id << 8, Y = row in the tile
+8188A6 TerrainIdAt ; X, Y = pixel -> A
+8188CF TerrainProbeSub ; X, Y in 1/64 pixel (y + $4000): Z = free, X = id, Y = row in the tile
+818924 TerrainRowSolid ; 14 pixels centred on X; never called in our runs
+8189A8 TerrainRowSpans ; 3 x 8 masks: 14 pixels from column n over three tiles
+8189C0 BodyBlocked ; is the 14x28 box of the body at $A0 in something? A = 0 or $FFFF
+818B4C BodyRowMasks ; per first row: 4 bytes, box rows in its 5th, 4th, middle and 1st tile
+818B6C BodyPlace ; BodyMove, then slope and slot bits to $A0
+818B82 BodyMove ; move the body at $A0 by $A8/$AA against the terrain; A = result bits (MOVE_ in c/terrain.h)
+818BC2 BodyMoveRetry ; again after being pushed sideways
+818CD9 BodyMoveFeet
+818DB5 BodyFeetSpans ; as TerrainRowSpans, last byte wrong ($1F for $F8)
+818F2C BodyMoveGap ; how far the middle of the box is above the slope
+818FD0 BodyMoveDone
+818FFA BodyMoveCrushed
+819004 BodyPushOutSideways
+81906F TerrainRowsAcross ; X = tile offset, $80 = column: which rows are solid somewhere in 14 pixels
+8190DA TerrainRowsUpTo ; 2 << n - 1
+8190E2 LowestBit ; 256 entries
+8191E2 HighestBit ; 256 entries
+8192E2 ShapeSlopes ; per shape: $90 rises right, $60 falls right, $30 other, $00 empty
+819302 TerrainRowsFrom ; $FF << n
+819908 ShapeColumns ; 24 shapes x 8 columns, bit 0 = top
+8199C8 ShapeRows ; 24 shapes x 8 rows, bit 7 = left

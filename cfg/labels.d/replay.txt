@@ -1,0 +1,62 @@
+82AA9A AttractPick ; one of three recordings in ROM or any saved one; returns its field and flags
+82AA8E AttractReplays ; 3 x { 24-bit address, field }
+82C155 RingIsValid ; unused: carry clear if the ring's links make sense
+82C1E5 SramOpen ; check, repair or format battery RAM; carry = there is none
+82C2BA SramUnlock ; mark as being written
+82C2C5 SramSeal ; checksum, mark as clean
+82C2EB SramSum
+82C308 SramMagic
+82C310 SramCount ; $0272 = number of saved replays, $0270 = their end
+82C334 TakeCount ; $0274 = number of takes in the ring
+82C366 TakeFind ; A = how many back -> $80 offset, $82 bytes, $84 what
+82C3BD RingReset ; rtl
+82C3D6 RingCloseOpenTake ; unused: meant for resets in the middle of a take
+82C43E TakeBegin
+82C4A1 RingDropOldestFar
+82C4A5 RingDropOldest ; carry = only the current take is left, recording stopped
+82C4D9 RingStartTake
+82C51F TakeCleared
+82C53D TakeMissed
+82C57A TakeMarkNewGame ; a dividing line in the replay list
+82C5BC TakeBeginRecording
+82C5FE SramSave ; X = ring offset (negative: only ask), Y = bytes; carry = no room, V = cut short
+82C6DB SramDelete ; A = how many before the last
+82C73E SramFind ; A = how many before the last -> $80 offset, $82 bytes, $84 what
+82C768 CameraTarget ; -> $84, $86
+82C7A1 FieldTitleText
+82C7AD FieldTitleBlank
+82C7BD FieldTitleDigits
+82C7D1 FieldTitleHide
+82C7E3 FieldTitleShow
+82C838 FieldIntro ; "FIELD n" while the camera moves to the player
+82C98B FieldIntroDraw
+82C9BF FieldIntroCamera
+82C9E5 CameraPanStep
+82CA7E CameraToScroll
+82CAA4 TutorialShow ; scripted demonstration before some fields
+82CD66 TutorialPad ; this frame's buttons from the script
+82CD95 TutorialTable ; { field, script }..., negative field ends
+82CECB TutorialPalette
+82CEEB TutorialTiles
+82CF6B TutorialBlocks ; 2x2 tiles by neighbours: 1 = block above, 2 = block to the left
+82CF8C EndingFade ; dims the picture before the staff roll, two palette rows a frame
+82CF98 PaletteFadeRow
+82CFE0 StaffRollBegin
+82D02B StaffRollFrame
+82D0E3 StaffRollUpload ; new glyphs to VRAM, in runs
+82D118 StaffRollTileSlots ; tile -> slot
+82D1D8 StaffRollSlotTiles ; slot -> tile
+82D298 StaffRollLine
+82D490 GlyphSlotTile
+82D4AA StaffRollPalette
+82D4CA StaffRollLines ; { pixels, text }
+82D996 LogoRegisters
+82D9BD LogoScreen
+82DABA LogoMap
+82DC3A GameOverScreen
+82DCD7 GameOverLoad
+82DDAD GameOverBackground
+82DE07 GameOverPictures
+82DDED GameOverText
+82E0DD GameOverSprites
+82E1EF GameOverPalette

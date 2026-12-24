@@ -1,0 +1,49 @@
+80E3A9 BackdropLoad ; the picture of the field's theme; waits one frame
+80E3AB BackdropLoadPicture ; $90 = 24-bit pointer to 896 tiles, 0 = by theme
+80E45B BackdropPictures ; 8 x 24-bit pointer + 0
+80E47A BackdropPalette
+80E49A HudTilesLoad
+80E4DD HudGlyphs ; font indices for tiles $88-$9F
+80E501 HdmaInit ; channels 5-7
+80E568 HdmaBackdrop ; BG2 scroll table, 11 bytes; followed by unused older tables
+80E5A3 HdmaLayersInit ; copied to $0B80
+80E5B6 HdmaTextInit ; copied to $0B98
+80E5CB WaterEffectInit
+80E5D8 WaterUpdate ; jumps to the routine in the field's header (+$1D)
+80E5F1 WaterCurrent ; not used by any field
+80E602 WaterStill
+80E603 WaterTide ; +-16 pixels in 128 frames
+80E64C WaterLineOddFrame
+80E65C WaterLineSet ; surface scanline: IRQ, layers, wave scroll
+80E6E6 WaveInfo ; per theme: 24-bit pointer, speed / 4 (high nibble) and pictures (low nibble)
+80E706 WaterWavesInit
+80E730 WaterWavesUpdate
+80E788 HudTextInit
+80E820 ScoreAdd ; A = BCD points
+80E87E HudDrawNumber ; X = 3 BCD bytes, Y = cells
+80E8F4 LivesAdd ; 99 + 1 = 0
+80E92A HudDrawLives
+80E97B CountdownInit
+80E990 CountdownUpdate
+80E9FF HudDrawTime
+80EA63 PauseText ; 6 cells, then 6 blanks
+80EA7B PauseTextShow
+80EA8D PauseTextHide
+80EA95 PauseCheck
+80EB47 PauseFrame
+80EBC6 TitleScreen ; A = 0 start, 1 replays, $FFFF timeout; $8000 = start after 100 x Select
+80EC60 TitleDraw
+80ED8B VramStrings ; Y = { address, cells..., 0 }..., 0
+80EDA9 TitleSoundLabel
+80EDBA TitleApplySoundMode
+80EDDB TitleLogoRuns ; address, first tile, count
+80EE55 TitleStrings
+80EEA7 TitleCursorCells
+80EEAD TitleStereoText
+80EEC7 TitleMonauralText
+80EEE1 TitleSecretBlank
+80EEF1 TitleSecretText
+80EF01 TitlePaletteLogo
+80EF21 TitlePaletteText
+80EF41 TitleInput
+80F023 TitleStayAwake

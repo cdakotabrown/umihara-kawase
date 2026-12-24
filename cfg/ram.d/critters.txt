@@ -1,0 +1,7 @@
+023E 2 RngState2
+025C 1 GirlPerches ; bit n = a butterfly sits on perch n of the girl
+0480 10 ObjectClasses ; class number per sprite slot (0 = effects, 1-6 from the stage header, 7 = splash)
+0490 10 ObjectDescr ; their descriptors in bank $81
+04B8 8 NoisePhase ; four phases of the slow noise
+0A00 180 Critters ; 12 x $20, see docs/critters.md
+0BC8 2 SplashCooldown

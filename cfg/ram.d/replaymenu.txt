@@ -1,0 +1,14 @@
+0276 2 MenuKeysBefore
+0278 2 MenuRepeat ; frames until the d-pad repeats
+7E5500 100 MenuNext ; 16 x 8 tiles
+7E5600 2 MenuMainCursor ; cursor, first row in the high byte
+7E5602 2 MenuRecentCursor
+7E5604 2 MenuSavedCursor
+7E5606 2 MenuNameCursor
+7E5608 2 MenuMode ; 4000 saved files, 8000 show field numbers
+7E560A 2 MenuPageKind
+7E560C 2 MenuResult ; 0 back, FFFF stop, else 8000 | field and flags
+7E5700 8 MenuName
+7E5708 2 MenuFileSize
+7E570A 2 MenuFileWhat
+7E570C 2 MenuFileIndex

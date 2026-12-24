@@ -1,0 +1,89 @@
+80BFDC LineCatchCorner ; coming back with the button held: hook the corner the line was bent around
+80C0CA LineDone
+80C0D7 LineStateReturning
+80C0EA LineShortenLoop
+80C11A LineDropFirstCorner
+80C1A6 LineReturnMoveEye
+80C21A LineState ; one frame while the line is out; jumped to from $80BEA2
+80C22D LineStateFlyingOrReturning
+80C235 LineStateFlying
+80C29C LineFlyStep
+80C2D8 LineFindCatchLoop ; nearest creature, 12 slots at $0800
+80C346 LineFlyMissed
+80C378 LineRelease ; trace once more, then let go
+80C389 LineDetach ; let go of what is hooked
+80C3B3 LineHitTerrain
+80C3C9 LineHookTerrain
+80C446 LineHookObject
+80C4E6 LineStateHooked
+80C54C LineReel ; up lets out, down reels in
+80C5F7 LineHookedTrace
+80C61B LineCheckStrain
+80C667 ScaleToLength ; A * $051A / $8E, rounded
+80C6DD LooseHookFling ; unreachable
+80C6FE LooseHookTear
+80C734 LooseHookStart
+80C764 LooseHookGone
+80C76A LooseHookUpdate ; out: $88/$8A pixel, $8C angle, $8E picture
+80C829 LineInit
+80C84B LineUpdate ; move, bend, straighten, measure. in: $86 bearing of the eye, bit 15 = hook stays
+80C88C LineTraceSegment
+80C8EC LineTracePairing
+80C94B LineTraceStraighten
+80C9ED LineRemoveNode
+80CA53 LineMeasureSegment
+80CA97 LineTotalLength
+80CAF0 LinePairPastDiagonal ; is the pair before node $90 still needed? carry = yes
+80CB06 LineMustPair ; carry = pivot node $90 has to become a pair
+80CB29 LinePastDiagonal
+80CB5B PastDiagonalXLessY
+80CB64 PastDiagonalYLessX
+80CB6D PastDiagonalSumPositive
+80CB77 PastDiagonalSumNegative
+80CB82 LineCutByTerrain ; unused feature
+80CBC9 LineInsertNode ; after node $90. carry = no room
+80CC20 LineFindCorner ; in: $C0/$C2 hit pixel. out: $D8/$DA corner, $DC/$DE node, $C4 flags
+80CC61 LineFindCornerFrom
+80CCA1 FollowSlopeRightEnds
+80CCDB CornerRightUnderside
+80CD45 CornerRightTop
+80CD95 FollowSlopeLeftEnds
+80CDCF CornerLeftUnderside
+80CE36 CornerLeftTop
+80CE86 FollowSlopeRight
+80CF0D FollowSlopeLeft
+80CF94 LineCornerFound
+80D092 LineCornerChooseSide
+80D0AF CornerSideRightUnderside
+80D0B9 CornerSideRightTop
+80D0C2 CornerSideLeftUnderside
+80D0CB CornerSideLeftTop
+80D0D2 LineCornerOtherSide
+80D10B LineCornerIsPivot
+80D19E SideOfOldSegment ; on which side of last frame's segment $90 is $C0/$C2? sign of A
+80D2FF HookShankFits ; A = angle. carry = blocked at $C0/$C2, else $8C/$8E = eye
+80D391 LineCarry ; platforms and conveyors move hook and corners; turn the hook
+80D3B5 LineCarryHook
+80D4F7 LineHookLostSurface
+80D521 LineConveyHook
+80D587 LineHookOffMap
+80D5AB ConveyOnRightWall
+80D5BF ConveyOnFloor
+80D5D0 ConveyOnLeftWall
+80D5E1 ConveyOnCeiling
+80D5F3 ConveyMoveHook
+80D6AD LineFaceAnchor
+80D6EA LineCarryCorners
+80D709 LineCarryPair
+80D8B4 LineCarryCorner
+80DA15 HookSearchAngle
+80DA41 HookTrail
+80DB23 HookSwing
+80DC1A HookPlaceEye
+80DD35 SideOfHookShank ; as SideOfOldSegment, for hook -> eye
+80DDE9 LineClear ; pixels from $88/$8A to $8C/$8E: carry = solid at $C0/$C2
+80DE5F LineClearVertical
+80DE6C LineClearLevel
+80DE79 LineClearDownRight
+80DF17 LineClearDownLeft
+80DFB4 LineClearUpRight

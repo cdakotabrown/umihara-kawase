@@ -1,0 +1,20 @@
+9D8000 SoundInitFar
+9D8004 SoundCommandFar
+9D8008 SoundInit ; send the sound CPU its program
+9D80DA SoundCommand ; $1900 = command, $1902 = parameter
+9D812A SoundLoadSong
+9D814E SoundEffectSend
+9D8170 SoundControl
+9D819D SoundControlTable ; for parameters 1-10; not checked
+9D81B1 SoundControlFade
+9D81B4 SoundControlOther
+9D81B5 SoundControlStereo
+9D81B9 SoundControlMono
+9D81BF SoundLoadEffects
+9D81F8 SoundUseEffectSet
+9D8206 SoundUseSongSet
+9D8217 SoundSwapSets
+9D8236 SoundLoad ; sequence, then whatever samples are missing
+9D87C9 SoundRomAddress ; $17-$19: offset from $1DA000 -> CPU address
+9D8808 SoundProgram ; blocks for the sound CPU's boot ROM
+9DA000 SoundData ; 7 offsets, see docs/sound.md

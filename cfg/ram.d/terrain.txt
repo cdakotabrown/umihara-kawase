@@ -1,0 +1,1 @@
+7E4000 1200 TerrainMap ; 64 x 72 terrain ids; the field starts at $7E4100, 4 copied edge rows above and below

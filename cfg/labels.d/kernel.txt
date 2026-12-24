@@ -1,0 +1,63 @@
+808000 Boot ; clears memory, builds the four tasks, starts sound and NMI
+80803C ResetWarm ; signature at $0208 intact: same as the cold path
+808067 ResetClearBank7F
+808093 ResetMakeTasks
+8080E8 FrameLoop ; once per video frame: pads, sound request, resume all tasks
+80816A ResumeTask ; X = $1F00 + 2 * task
+808178 YieldFrame ; a task calls this to wait for the next frame
+808197 IdleTask ; tasks 1-3 never do anything else
+8081AC NmiHandler ; uploads only when NmiFlags bit 7 is set
+80824A NmiArmTiles
+808280 NmiHookTiles
+8082B6 NmiHookTiles2
+8082E0 NmiLineTiles
+808340 NmiHudText
+80837E NmiPalette
+8083D8 NmiKeepAlive
+8083EC VramQueueFlush
+808433 WaterLineIrq ; dims the screen from the water surface down
+8084B4 PpuInit
+8084FC TitleLoop
+808516 TitleTimedOut
+808522 NewGame ; A bit 15 = short game (Select pressed 100 times on the title)
+808552 NextFieldLoop
+80855A AttemptLoop
+8085B8 GameOver
+8085C2 FieldCleared ; picks the next field; jumps ahead to the last one if the clock ran out
+808618 PlayEnding
+8086FC PlayStage ; one attempt at StageId
+80877B StageFrameLoop
+8087F6 VideoReset
+808840 ReplayMenu ; carry set: A = field to start a game from
+8088B2 PlayDemo
+8088E5 MusicSilence
+808907 MusicStartSong ; A = song
+808968 SoundEffect ; A = effect, see docs/kernel.md
+8089E9 MusicFadeOutSlow ; only used by the staff roll
+808A04 CallNearBank80 ; far call of a near routine: Y = its address - 1
+808A11 ScreenOn
+808A27 ScreenOffAfterFrame
+808A2B ScreenOff
+808A42 OamClear
+808A63 OamUpload
+808A81 PaletteUpload
+808A99 VramQueueReset
+808AA4 VramQueueAdd ; A = source, X = VRAM word address, Y = bytes, source bank pushed by the caller
+808AEB ReplayInput
+808B34 InputStep ; records the pad or replaces it by a recording, then finds new presses
+808BC0 PadsFindPresses
+808BE7 RecordingClose
+808C30 VectorLength ; X, Y -> A
+808CFD WaitForDivision
+808D00 AngleOf ; X = dx, Y = dy -> A = 0-1023, 0 right, 256 down
+808F0C Sine ; A = angle -> A, 512 = 1.0
+808F18 SineCosine ; A = angle -> Y = sine, X = cosine
+808F34 Unpack ; LZ with a 16-byte window; [$80] source, X destination in $7E, $86 count, [$83] what to do next
+809022 SpritesHideAll
+809036 SpritesBegin
+809048 SpritesEnd
+809071 StageHeaderAddress ; X = offset -> X = address in bank $81
+809084 StageWord ; X = offset -> A
+809089 StageWordOf ; A = field, X = offset -> A
+80909D StageNumber
+8090A2 StageNumberOf ; A = field

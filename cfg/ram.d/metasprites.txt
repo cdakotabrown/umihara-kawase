@@ -1,0 +1,7 @@
+0660 10 MoverClasses ; class number per mover slot (1-7 used)
+0670 10 MoverDescr ; their descriptors in bank $82
+7E5400 20 SlotPalettes ; per slot: OBJ palette << 9
+7E5420 20 SlotBigTiles
+7E5440 20 SlotSmallTiles
+7E5460 20 SlotIds ; class per slot, bit 15 = mover
+7E8000 20 SlotFrames ; frame table pointers

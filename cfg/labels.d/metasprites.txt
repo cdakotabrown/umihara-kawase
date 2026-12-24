@@ -1,0 +1,23 @@
+81E72A ObjectsDraw
+81E770 CrittersDraw
+81E791 ObjectDraw
+81E811 DrawPieces ; X = pieces, $8C = count, $80/$82 = position
+81E9EF OamPairMasks
+81E9F9 ObjectStarsDraw
+81EA0B DizzyStarsDraw
+81EA43 StarDraw
+81EAB6 StarTwinkle
+81EABE CritterDraw
+81EAFE DrawPiece ; X = piece, Y = count, $80/$82 = position
+81EB95 OamPairMasks16
+81EC32 TextPalette
+81EC52 GirlPalette
+81EC72 SpritePaletteLoad
+81EC81 StageObjectsLoad
+81ED87 SheetsLoad
+81EE5D SlotSheet
+81EF16 EmptySheet
+81EF1E SheetLoadPalette
+81EFB8 SheetLoadBigTiles
+81F031 SheetLoadSmallTiles
+81F09A SheetBuildFrames

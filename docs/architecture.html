@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Umihara port architecture</title>
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#10161d);--ink:light-dark(#16202b,#eef2f5);--soft:light-dark(#4d5b69,#a9b6c2);
+ --block:light-dark(#24558f,#2f6bb0);--onblock:#fff;--pale:light-dark(#dcead2,#25382b);--sky:light-dark(#d6e4f4,#1c2c3f);
+ --line:light-dark(#d6246e,#ff6fa5);--band:light-dark(#eef3ea,#17211b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(24px,3.2vw,48px) max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(23px,2.6vw,31px);line-height:1.15;margin:0 0 8px;font-weight:800}
+p{margin:0 0 14px;max-width:70ch}
+figure{margin:20px 0 0}figcaption{color:var(--soft);max-width:80ch;margin-top:12px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:980px;height:auto}
+svg text{font-family:inherit;fill:var(--ink)}
+.t{font-size:18px;font-weight:700}.s{font-size:14px}.l{font-size:14px;font-weight:600}
+svg .w{fill:var(--onblock)}svg .p{fill:var(--line)}svg .q{fill:var(--soft)}
+.loop{stroke:var(--line);stroke-width:4;fill:none}.some{stroke:var(--soft);stroke-width:2;fill:none;stroke-dasharray:6 5}
+.tint{background:var(--band)}
+ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px}
+ol li{background:var(--block);color:#fff;padding:14px 16px}ol li:last-child{background:var(--line);color:light-dark(#fff,#1d0a13)}
+ol b{display:block;font-size:17px;line-height:1.25;margin-bottom:4px}ol span{font-size:14px;line-height:1.4;display:block}
+table{border-collapse:collapse;width:100%;margin-top:16px}td,th{text-align:left;vertical-align:top;padding:9px 16px 9px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+.big{font-size:clamp(26px,3.4vw,40px);font-weight:800;line-height:1.1;color:var(--line)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px 32px;margin-top:20px}.nums p{margin:4px 0 0;font-size:15px}
+@media(max-width:600px){td,th{display:block;border:0;padding:0}tr{display:block;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}thead{display:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>How Umihara Kawase runs on the PC</h1>
+<p>The game is readable C working on a copy of the console's memory. No Super Famicom processor is emulated. Your ROM is read once, and every start after that uses <code>umihara.pak</code>.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1200 690" role="img" aria-label="The window sends button presses to the host, the host runs one frame of game logic, the logic changes the memory, the renderer draws the memory, and the window shows the picture. The ROM is imported once into a pak file.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker>
+</defs>
+
+<!-- left: assets -->
+<rect x="20" y="30" width="200" height="80" fill="var(--sky)"/>
+<text x="36" y="64" class="t">Your ROM</text><text x="36" y="88" class="s">1 MiB, never changed</text>
+<path class="some" d="M120 110V190" marker-end="url(#b)"/><text x="132" y="156" class="l q">first start only</text>
+<rect x="20" y="194" width="200" height="104" fill="var(--sky)"/>
+<text x="36" y="228" class="t">Asset import</text><text x="36" y="252" class="s">checks the ROM, takes the</text><text x="36" y="272" class="s">pictures, music and fields</text>
+<path class="some" d="M120 298V376" marker-end="url(#b)"/><text x="132" y="342" class="l q">writes</text>
+<rect x="20" y="380" width="200" height="80" fill="var(--sky)"/>
+<text x="36" y="414" class="t">umihara.pak</text><text x="36" y="438" class="s">919 KB, all the game needs</text>
+<path class="some" d="M120 460V522H296" marker-end="url(#b)"/><text x="132" y="512" class="l q">loaded at start</text>
+
+<!-- centre top: host -->
+<rect x="300" y="30" width="480" height="80" fill="var(--block)"/>
+<text x="320" y="64" class="t w">Host</text><text x="320" y="88" class="s w">stands in for the console: frames, registers, vertical blank</text>
+
+<path class="loop" d="M420 110V186" marker-end="url(#a)"/><text x="434" y="154" class="l p">runs one frame of logic</text>
+<path class="some" d="M660 194V116" marker-end="url(#b)"/><text x="672" y="154" class="l q">frame is done</text>
+
+<!-- game -->
+<rect x="300" y="194" width="480" height="236" fill="var(--pale)"/>
+<text x="320" y="226" class="t">The game, in C</text><text x="760" y="226" class="s" text-anchor="end">about 13,600 lines</text>
+<g fill="var(--bg)"><rect x="320" y="242" width="212" height="50"/><rect x="548" y="242" width="212" height="50"/><rect x="320" y="302" width="212" height="50"/><rect x="548" y="302" width="212" height="50"/><rect x="320" y="362" width="212" height="50"/><rect x="548" y="362" width="212" height="50"/></g>
+<g class="l"><text x="332" y="272">Frame loop, stage flow</text><text x="560" y="272">Girl and fishing line</text><text x="332" y="332">Enemies, small creatures</text><text x="560" y="332">Terrain, moving platforms</text><text x="332" y="392">Fields, camera, doors</text><text x="560" y="392">Title, status, replays</text></g>
+
+<path class="loop" d="M540 430V480" marker-end="url(#a)"/><text x="554" y="462" class="l p">reads and changes</text>
+
+<!-- memory -->
+<rect x="300" y="488" width="480" height="84" fill="var(--block)"/>
+<text x="320" y="521" class="t w">The console's memory, as plain arrays</text>
+<text x="320" y="547" class="s w">work RAM, video RAM, sprites, colours, battery RAM, game data</text>
+
+<!-- states -->
+<path class="some" d="M540 576V618" marker-start="url(#b)" marker-end="url(#b)"/><text x="554" y="602" class="l q">saved and put back</text>
+<rect x="300" y="622" width="480" height="56" fill="var(--sky)"/>
+<text x="320" y="656" class="t">Save states and rewind</text>
+
+<!-- right -->
+<rect x="890" y="30" width="290" height="80" fill="var(--block)"/>
+<text x="910" y="64" class="t w">Window</text><text x="910" y="88" class="s w">screen, speakers, keys, pads, menu</text>
+<path class="loop" d="M890 70H788" marker-end="url(#a)"/><text x="839" y="56" class="l p" text-anchor="middle">buttons</text>
+
+<rect x="890" y="240" width="170" height="144" fill="var(--sky)"/>
+<text x="906" y="274" class="t">Sound</text><text x="906" y="300" class="s">the music driver,</text><text x="906" y="320" class="s">also in C, and an</text><text x="906" y="340" class="s">8-voice mixer</text>
+<path class="loop" d="M780 312H882" marker-end="url(#a)"/><text x="834" y="298" class="l p" text-anchor="middle">songs,</text><text x="834" y="334" class="l p" text-anchor="middle">effects</text>
+<path class="loop" d="M975 240V118" marker-end="url(#a)"/><text x="987" y="182" class="l p">samples</text>
+
+<rect x="890" y="488" width="290" height="84" fill="var(--sky)"/>
+<text x="910" y="521" class="t">Renderer</text><text x="910" y="547" class="s">backgrounds, sprites, wide picture</text>
+<path class="loop" d="M780 530H882" marker-end="url(#a)"/><text x="834" y="516" class="l p" text-anchor="middle">drawn from</text>
+<path class="loop" d="M1120 488V118" marker-end="url(#a)"/><text x="1108" y="440" class="l p" text-anchor="end">picture</text>
+</svg>
+</div>
+<figcaption>Follow the pink line: buttons go in at the top, the logic changes the memory, and the picture and sound come back to the window. That loop runs 60.1 times a second. Dashed grey steps are the hand-back to the host, loading, and saving.</figcaption>
+</figure>
+</div></header>
+
+<section class="tint"><div class="in">
+<h2>What happens in one frame</h2>
+<p>The host does the same steps in the same order every time. A button press shows in the picture after next, as on the console.</p>
+<ol>
+<li><b>Safe moment</b><span>Menu, saving, loading and rewinding happen only here.</span></li>
+<li><b>Draw</b><span>The renderer turns the memory into a picture.</span></li>
+<li><b>Show and wait</b><span>The window shows it and keeps the pace by its own clock.</span></li>
+<li><b>Read the pads</b><span>As late as possible, so controls stay quick.</span></li>
+<li><b>Vertical blank</b><span>The game copies new tiles, sprites and colours to video memory.</span></li>
+<li><b>Game logic</b><span>Girl, line, enemies, platforms and camera move one step.</span></li>
+</ol>
+</div></section>
+
+<section><div class="in">
+<h2>How we know it plays like the original</h2>
+<p>The same key presses go into the port and into the real game running in the Mesen emulator, and their memory is compared after every frame of logic.</p>
+<div class="nums">
+<div><div class="big">1,523,497</div><p>logic frames compared in 52 scenarios, three runs each. All identical.</p></div>
+<div><div class="big">7,503 of 7,538</div><p>pictures identical. The other 35 differ only in when the original drew them.</p></div>
+<div><div class="big">99.1 %</div><p>of the original's decoded instructions ran inside a passing comparison. The rest are explained in <code>docs/coverage.md</code>.</p></div>
+</div>
+</div></section>
+
+<section class="tint"><div class="in">
+<h2>Where each part lives</h2>
+<table>
+<thead><tr><th>Part</th><th>Files</th><th>Read more</th></tr></thead>
+<tbody>
+<tr><td>Frame loop, stage flow</td><td><code>c/kernel.c</code></td><td><code>docs/kernel.md</code></td></tr>
+<tr><td>Girl and fishing line</td><td><code>c/playermove.c</code>, <code>c/line.c</code></td><td><code>docs/playermove.md</code>, <code>docs/line.md</code></td></tr>
+<tr><td>Enemies, small creatures</td><td><code>c/objects.c</code>, <code>c/enemies.c</code>, <code>c/critters.c</code>, <code>c/smallbody.c</code></td><td><code>docs/objects.md</code>, <code>docs/critters.md</code></td></tr>
+<tr><td>Terrain, moving platforms</td><td><code>c/terrain.c</code>, <code>c/movers.c</code></td><td><code>docs/terrain.md</code>, <code>docs/movers.md</code></td></tr>
+<tr><td>Fields, camera, doors, drawing sprites</td><td><code>c/fields.c</code>, <code>c/scene.c</code>, <code>c/metasprites.c</code></td><td><code>docs/fields.md</code>, <code>docs/scene.md</code></td></tr>
+<tr><td>Title, status, replays</td><td><code>c/hud.c</code>, <code>c/replay.c</code>, <code>c/replaymenu.c</code></td><td><code>docs/hud.md</code>, <code>docs/replay.md</code></td></tr>
+<tr><td>Host</td><td><code>pc/host.c</code>, <code>pc/coro.c</code></td><td><code>docs/state.md</code></td></tr>
+<tr><td>Save states and rewind</td><td><code>pc/state.c</code></td><td><code>docs/state.md</code></td></tr>
+<tr><td>Renderer</td><td><code>pc/video.c</code></td><td><code>docs/video.md</code></td></tr>
+<tr><td>Sound</td><td><code>c/sound.c</code>, <code>c/spcdriver.c</code>, <code>pc/native_sound.c</code></td><td><code>docs/sound.md</code></td></tr>
+<tr><td>Window, menu, controls</td><td><code>pc/window.c</code>, <code>pc/menu.c</code>, <code>pc/settings.c</code>, <code>pc/ui_*.c</code></td><td><code>docs/playing.md</code></td></tr>
+<tr><td>Asset import and export</td><td><code>pc/assets.c</code>, <code>pc/assets_*.c</code></td><td><code>docs/assets.md</code></td></tr>
+</tbody>
+</table>
+</div></section>
+</body>
+</html>

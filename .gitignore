@@ -1,0 +1,49 @@
+# Nothing of the game is ever committed: no ROM, nothing extracted from it, nothing made by playing.
+
+# your ROM
+/baserom/*
+!/baserom/README.md
+!/baserom/umihara.sha1
+*.[sS][fF][cC]
+*.[sS][mM][cC]
+*.zip
+*.7z
+*:Zone.Identifier
+
+# the original's code, disassembled from your ROM by `make disasm`
+/src/bank*.s
+/src/labels.inc
+/src/ram.inc
+*.cdl
+*.mlb
+
+# what the program makes from the ROM, and a player's files
+*.pak
+*.pak.*
+*.srm
+*.srm.*
+*.state
+*.sta
+*.thumb
+*.cap
+*.spc
+*.brr
+*.bin
+*.wav
+*.png
+/umihara.ini
+/states/
+/screenshots/
+/export/
+/recordings/
+
+# builds and tools
+/build/
+/tools/bin
+/tools/src
+/tools/dotnet
+/.venv
+__pycache__/
+*.o
+*.exe
+*.log

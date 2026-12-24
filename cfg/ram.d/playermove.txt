@@ -1,0 +1,30 @@
+0400 2 GirlFlags ; see c/playermove.h
+0402 2 GirlSink
+0404 2 GirlX ; 1/64 pixel
+0406 2 GirlY ; 1/64 pixel, + $4000
+0408 2 GirlVx ; 1/64 pixel per frame
+040A 2 GirlVy
+040C 2 GirlPixelX
+040E 2 GirlPixelY
+0410 2 GirlHalfWidth
+0412 2 GirlHalfHeight
+0420 2 GirlPose
+0424 2 GirlWalkPhase
+0426 2 GirlCrouchOrFall
+0428 2 GirlAirSpeedLimit
+042A 2 GirlDangle
+042C 2 GirlPullX
+042E 2 GirlPullY
+0430 2 GirlLastVy
+0432 2 GirlRodPose
+0434 2 GirlKnockdown
+0436 2 GirlLedge
+0438 2 GirlSafeTime
+043A 1 GirlExitTimer
+043B 1 GirlExitDoor
+043C 2 GirlDeath
+043E 1 GirlDeathClock
+043F 1 GirlTurnGrace
+0440 10 SlotDriftY ; 8 surface kinds / platform slots, pixels
+0450 10 SlotSpeedX ; 1/64 pixel per frame
+0470 8 SlotFlags ; 80 deadly, 40 slippery, 08 no sliding, 04 slippery only under water

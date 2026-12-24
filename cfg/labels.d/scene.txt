@@ -1,0 +1,65 @@
+809F3F PoseBodyY ; seven tables of 77 words indexed by girl.pose, see docs/scene.md
+809FD9 PoseBodyPicture ; bank $8F address, $FFFF = built in $7E6000
+80A073 PoseRodPicture ; 0 = no rod
+80A10D PoseHandX
+80A1A7 PoseHandY
+80A241 PoseRodX
+80A2DB PoseRodY
+80A37C LinePullPlayer ; one-sided spring: line stretch -> body speed $A8/$AA
+80A451 FlutterPictures
+80A4E1 PlayerDraw
+80A775 BodySprites ; 3 layouts of 20 bytes: facing left, right, on a ladder
+80A7B1 ExitClearDoor
+80A7EA ExitBegin ; $84 = map index of the door
+80A84B ExitTick
+80A907 ExitShowAnimatedDoor
+80A946 ExitPictureTile
+80A958 ExitSaveDoorPicture
+80A9C0 ExitDoorSequence ; 24 words
+80A9F0 ExitDoorStyle ; 8 words, by theme
+80AA00 DeathTick ; A = $043C
+80AA32 DeathFlutter
+80AAD0 DeathStartFlutter
+80AB07 PlayerUpdatePixels
+80AB26 DeathFall
+80ABFA DeathSprawlSpeed
+80AC0A DeathSquash
+80AC84 FreePixels ; $84 = step, $86 = most
+80ACAE SquashPicture ; A = height, Y = picture in $8F:8000
+80AE80 ThemeSets ; 8 x 8 bytes: one or two packed parts
+80AEBE LoadSinkScenery ; callbacks of the unpacker
+80AED3 LoadSinkSet
+80AEE8 LoadSinkPalettes
+80AF38 LoadSinkTiles
+80AF87 FieldLoad
+80B01D FieldScanMarkers
+80B082 MarkerTable
+80B08A MarkerDoor ; Y = map index
+80B0B7 MarkerStartOrEnemyLeft
+80B0D0 MarkerStartOrEnemyRight
+80B15B MapExtendEdges
+80B1AB EdgeShapeTop ; by terrain id >> 3
+80B1CB EdgeShapeBottom
+80B1EB MapDrawScreen
+80B253 LookStep
+80B25B CameraUpdate
+80B429 RodTipX ; by rod angle
+80B44B RodTipY
+80B46D HookOffsetX ; by hook angle >> 2
+80B4ED HookOffsetY
+80B56D HookPictures
+80B5ED LineDrawEnable
+80B604 LineDraw
+80B78C LineDrawHook
+80B86E LineRaster ; $88-$8E = ends, $CC = stripe sixteenths, $D8 = phase
+80B8D9 LineFirstStripe
+80B944 LineNextStripe
+80BC8A LineNextColumn
+80BCB7 LineNewSprite
+80BE23 PadToDirection
+80BE33 DirectionStep ; 8 x (dx, dy)
+80BE53 CastOffset
+80BE73 LineReset
+80BE93 LineGiveUp ; stack pointer from $96
+80BEA2 LineFrame
+80BFBB LineCheckCut ; carry = the hook was torn off

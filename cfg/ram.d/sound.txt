@@ -1,0 +1,13 @@
+1840 C0 SoundOtherSet ; bookkeeping of the sample list not in use
+1906 1 SoundSong ; song loaded, 0 = none
+1908 1 SoundMono
+190A 1 SoundToken ; handshake counter
+1921 2 SoundSetInUse ; 0 effects, 1 song
+1923 2 SoundSetEnd ; end address when all 16 entries are taken
+1925 2 SoundOtherSetEnd
+1940 20 SoundSampleIds ; samples in sound RAM
+1960 20 SoundSampleAddrs
+1980 20 SoundSampleSizes
+19A0 20 SoundSampleKeep
+19C0 20 SoundSampleWanted
+19E0 20 SoundSampleMissing

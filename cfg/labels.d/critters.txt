@@ -1,0 +1,91 @@
+81CF66 PlaceBlind ; map placement, called through class descriptor + $14 (rtl, M/X 16)
+81CF81 PlaceExtraLife
+81CFB2 PlaceFish
+81CFC3 PlaceScallop
+81CFDB PlaceSnail
+81D004 PlaceBucketA
+81D03B PlaceBucketB
+81D068 PlaceBlowfish
+81D073 PlaceTinyFish
+81D07C PlaceBigFish
+81D09D PlaceOctopus
+81D0B8 PlaceWallOctopus
+81D0CE PlaceWallAnemone
+81D0D8 PlaceAnemone
+81D0FA PlaceCatfish
+81D10B PlaceGiantTadpole
+81D126 PlaceGiantSeahorse
+81D13E PlaceSeahorse
+81D149 PlaceGiantCrab
+81D15E PlaceInvisibleSpawner
+81D169 PlaceMinnow
+81D179 PlaceButterfly
+81D1C0 PlaceCritterCommon
+81D1EF SplashInit ; class descriptor + $02 of classes 2 and 54
+81D209 GirlDistance ; M/X 16, rts
+81D246 GirlDistanceRough
+81D270 NoiseReset
+81D298 NoiseStep
+81D2C3 SlowNoise ; A = offset -> A 0-255
+81D361 Random2Next
+81D37C ObjectFindFree ; X = slot, Y = slots left, carry = full
+81D397 SplashCooldownReset
+81D39D SplashCooldownTick
+81D3A8 SplashCheck
+81D3E9 ObjectClassTable ; 64 words -> descriptors of $1E bytes
+81D469 ClassCannotBePlaced ; rtl
+81D46A ClassCannotBeSpawned ; sec, rts
+81D96E ClassEggTumbling ; 6-byte critter class records: update, flags, half height, half width
+81D974 ClassEgg
+81D97A ClassMinnow
+81D980 ClassButterfly
+81D986 ClassStone
+81D98C ClassFireball
+81D992 ClassElectricBall
+81D998 CrittersReset
+81D9AD CritterNew
+81D9C6 CritterFindFree
+81D9DF CritterNewFrom
+81DA2E CrittersUpdate
+81DA52 EggTumble
+81DA6D EggUpdate
+81DA83 EggTumblingUpdate
+81DA8D EggMove
+81DAF4 CritterRemove
+81DAF9 CritterFinish
+81DB6B MinnowMove
+81DBD3 MinnowUpdate
+81DC59 MinnowWiggle
+81DC71 MinnowBegin
+81DD0F MinnowDash
+81DD3C MinnowDrag
+81DD6D ButterflyUpdate
+81DD7B ButterflyModes
+81DD8B ButterflyRest
+81DE1A ButterflyTakeOff
+81DE49 ButterflyStartFlutter
+81DE6F ButterflyTurn
+81DECA ButterflyGlide
+81DEF7 ButterflyFlutter
+81DF60 ButterflyMove
+81DFDF ButterflyLand
+81E109 PerchSet
+81E130 ApproachVelocity
+81E144 ApproachVelocityX
+81E159 ButterflySink
+81E16C ButterflyLookForPerch
+81E276 GirlOffersPerch
+81E299 GirlPerchPosition
+81E2B7 GirlPerchOffsets
+81E2C7 GirlPerchBits
+81E2D5 CritterFall
+81E2EB StoneUpdate
+81E311 FireballUpdate
+81E3BB FireballSparkUpdate
+81E3CB SparkUpdate
+81E4C8 SparkRideLine
+81E60D SparkProbe
+81E63B SurfaceStep
+81E67B SurfaceDirection
+81E693 SparkVelocity
+81E6A3 ElectricBallUpdate

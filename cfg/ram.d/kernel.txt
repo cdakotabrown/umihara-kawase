@@ -1,0 +1,51 @@
+0200 1 NmiCount
+0201 1 NmiFlags ; 80 frame ready, 40 keep the screen lit when lagging, 10 upload score/clock
+0202 2 StageFlags ; 8000 over, 4000 cleared, 0800 ending, 0400 clock stopped, 0200 paused, 0001 odd frame
+0204 2 GameFlags ; 8000 running, 0400 short game, 0200 demo, 0100 replay, 0001 1-up of this field taken
+0208 8 ResetSignature
+0210 2 CameraX ; pixels, BG1
+0212 2 CameraY
+021C 1 HdmaEnable ; written to HDMAEN by the NMI
+0220 2 LineTilesEnd
+0222 2 LineTilesEnd2
+0226 2 BodyTiles ; offset in bank $8F, bit 15 = uploaded
+0228 2 ArmTiles
+022A 2 HookTiles
+022C 2 HookTiles2
+022E 2 MapFirstTile
+0230 2 ObjectTilesEnd
+0236 2 OamFirst
+0238 2 PaletteUploadStart ; bit 15 = nothing to upload
+023A 2 PaletteUploadCount
+0240 2 Pad1Held ; X counts as B, Y as A; bit 0 = pad connected
+0242 2 Pad2Held
+0244 2 Pad1Pressed
+0246 2 Pad2Pressed
+0248 2 Pad1Released ; complement of the last frame's pad
+024A 2 Pad2Released
+024C 2 Pad1Raw ; not replaced by replays
+024E 2 Pad2Raw
+0250 2 StageFrame
+0252 2 TimeLeft ; seconds of the whole game (30 minutes; 5 in the short game)
+0254 3 HighScore ; BCD
+0257 3 Score ; BCD
+025A 1 Lives ; BCD
+025B 1 StageId ; not the number shown: that is byte 4 of the field's header
+0262 2 RecordPos ; offset into the log ring $7EB000, negative = off; in replays a 24-bit pointer
+0265 2 ReplayCount
+027C 2 OamLow ; free sprites, byte offsets
+027E 2 OamHigh
+0280 72 VramQueue ; 16 entries of 7 bytes: size, VRAM word address, source, bank; size 0 ends
+02F2 2 VramQueueEnd
+0300 C HighScoreText
+030C C ScoreText
+0318 8 CountdownText
+0BC0 1 IrqBrightness
+1900 2 SoundCommandId
+1902 2 SoundParam
+1A00 2 MusicState ; 8000 playing, 4000 mono, low 6 bits song
+1A04 2 SfxPriority
+1A06 2 SfxRequest ; 8000 = send next frame
+1F00 8 TaskStacks
+1F10 2 CurrentTask
+1F12 2 KernelStack

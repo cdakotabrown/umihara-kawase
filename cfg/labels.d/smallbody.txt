@@ -1,0 +1,9 @@
+81930A SmallBodyPlace ; 12x12 box; ported: c/smallbody.c
+819324 SmallBodyMove ; A = MOVE_ bits
+8194FC SmallBodyBlocked ; Z = free
+81950E SmallBodyOverlap
+819636 SmallBodyGround
+81970B ShapeSlopeBits
+81972B BodyDrift ; class + $04, ported in c/objects.c
+819748 BodyMoveAsPoint ; class + $04, ported in c/objects.c
+8197CA PointMove ; the point at $A4/$A6 by $A8/$AA

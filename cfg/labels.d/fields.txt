@@ -1,0 +1,2 @@
+81F218 FieldHeaders ; 64 pointers to 37-byte headers, layout in docs/fields.md
+828000 CellToPosition ; Y = map cell -> $80 x, $82 y (1/64 pixel)

@@ -1,0 +1,6 @@
+0478 8 SlotShiftFraction ; per mover slot
+0680 7C BridgePool ; bridge and floor records, wave artwork
+06FC 2 BridgePoolUsed
+06FE 2 WaveRowsUsed
+0700 E0 MoverState ; 32 bytes per slot 1-7
+7E5800 800 WaveRows

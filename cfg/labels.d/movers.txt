@@ -1,0 +1,111 @@
+828037 MoversInit ; before the map is unpacked: clear all, then init methods
+828097 MoversPlace ; after the markers were read: place methods
+8280C5 MoversUpdate ; every frame before the girl moves
+8280F3 SurfaceShiftUpdate ; $0450 -> whole pixels in $0460
+828132 MoversDraw
+82815D MarkerState ; Y = cell -> X = state of its mover
+828177 MarkerTakeRow ; erase a row of equal markers, A = length
+8281A7 MarkerTakeColumn ; erase a column of equal markers, A = height * 64
+8281DB CellToScreen ; A = cell -> $80, $82
+8281FA MoverFirstPicture
+82821F LinePullOnMover ; vertical pull of the line on slot $92 / 2
+828309 LinePullOnGirl ; the same through the girl standing on it
+828347 LiftFreeColumn
+828363 BridgeFreeEntry
+82837D BridgePoolAlloc ; A = bytes -> Y = address
+828395 WaveRowsAlloc ; A = bytes -> Y = offset in $7E5800
+8283A7 WaveRowsTrim
+8283B2 GirlOnSpan ; Y = cell, A = cells -> carry
+8283FF RedrawCells ; X = cell, $82 = source, $84 = width, $86 = rows
+8284C2 BlankCells
+828584 NeedNextSlot ; hangs unless the next mover slot is empty
+828593 MoverRegister ; X = descriptor, Y = cell of a marker
+828599 SpikesInit
+8285A4 IceInit
+8285AF SlickSpikesInit
+8285BA BeltRightInit
+8285C5 BeltLeftInit
+8285D0 BeltFastInit
+8285DB BeltSpikesInit
+8285EE BeltUpdate ; rotates colours 113-116
+82866A LoopLiftRegister
+8286C7 ShaftRegister
+82870A LoopLiftInit96
+828719 LoopLiftInit384
+828728 LoopLiftInit128
+828737 LoopLiftInit128Deadly
+828746 LoopLiftInit160
+828755 LoopLiftPlaceDeadly
+828766 LoopLiftPlace
+828799 LoopLiftUp
+8287CD LoopLiftDown
+8287FB LoopLiftStamp
+828884 StampPlatform ; 3 rows, 4 cells wide
+828902 ErasePlatform
+828957 StampBlock7
+82895E StampBlock5
+8289E7 EraseBlock7
+8289EE EraseBlock5
+828A1D WeightLiftInitDeadly
+828A32 WeightLiftInit
+828A3C WeightLiftPlace
+828A70 WeightLiftRising
+828A7E WeightLiftLevel
+828ADB WeightLiftHanging
+828B3B GirlSquashed ; carry = yes
+828B72 WeightLiftMove
+828C48 LiftStamp
+828C82 LiftErase
+828CBC ShutterRegister
+828CF9 ShutterUpdate
+828D56 ShutterMove
+828E2D PillarInit
+828E3E CeilingPillarPlace
+828E4A PillarRegister
+828EA1 CeilingPillarUpdate
+828F87 FloorPillarPlace
+828FAF FloorPillarUpdate
+829013 PillarMove ; carry = resting
+82908C WaveInit
+8290AB WaveRegister
+829131 WaveUprightUpdate
+829138 WaveHangingUpdate
+829178 WaveRowUpdate
+8292B8 BridgeInit
+8292BB BridgeRegister
+8292CB BreakableBridgeRegister
+8292E8 BridgeRegisterCommon
+829335 BridgesUpdate
+829391 BridgeUpdate
+829532 BridgeLoads
+82968F BridgeHookPlank
+8296E2 BridgeTear
+829725 BridgeBreak
+8297D9 LoosePlanksUpdate
+829A0E LooseChainPull
+829AF1 FallingFloorRegister
+829B03 FallingTilesUpdate ; class 29, unused
+829B0A FallingFloorUpdate ; class 28, unused
+829C84 CrumblingFloorPlace
+829CA8 CrumblingTilesUpdate ; class 31, unused
+829CAF CrumblingFloorUpdate ; class 30, unused
+829E57 WetGroundPlace
+829E62 PathRegister ; class 35, unused
+82A075 PathPlace
+82A0A3 PathUpdate
+82A17E ColumnsInit ; class 36, unused
+82A185 ColumnsUpdate
+82A382 BossExitUpdate
+82A3C3 LoopLiftDrawDeadly
+82A3FC LoopLiftDraw
+82A484 LiftDraw
+82A4EC BridgesDraw
+82A50E BreakableBridgesDraw
+82A554 FallingFloorDraw
+82A57D FallingTilesDraw
+82A630 CrumblingTilesDraw
+82A6A0 CeilingPillarDraw
+82A6F8 FloorPillarDraw
+82A75B MoverClassTable ; class number -> descriptor
+82A7DB MoverNothing
+82A7DC MoverDescriptors ; 15 bytes each

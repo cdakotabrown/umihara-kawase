@@ -1,0 +1,8 @@
+0218 2 CameraExactX ; 1/64 pixel
+021A 2 CameraExactY
+021E 2 LineSpriteLast ; last line sprite started, $FFFF = none
+0224 2 LineSpriteLimit ; 12, 9 while a door is animated
+0232 2 LookHoldX ; frames L/R has been held, 0-47
+0234 2 LookHoldY
+04C2 8 DoorTile ; map index of exit doors 0-3, 0 = none
+1000 300 LinePictures ; 12 sprites of 64 bytes, 2bpp

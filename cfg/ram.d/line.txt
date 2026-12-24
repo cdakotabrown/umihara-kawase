@@ -1,0 +1,29 @@
+0460 10 SlotConveyX ; per platform slot, pixels moved this frame
+0500 10 LineHook ; LineNode, see c/line.h
+0510 10 LineEye ; LineNode
+0520 E0 LineNodes ; 14 more LineNodes: corners, then the player
+0600 2 LineChain ; 16 * segments
+0602 2 LineLength ; pixels
+0604 2 LineRest ; $8000 + rest length in pixels
+0606 2 LineReelKey
+0608 2 LineFlags ; LINE_* in c/line.h
+060A 2 LineStepFrac
+060C 2 LineTarget
+060E 2 LineTargetWeight
+0610 2 LineGrabX
+0612 2 LineGrabY
+0614 2 LineCatchTimer
+0616 2 LineRodAngle
+0618 2 LineRodX
+061A 2 LineRodY
+061C 2 LineCastAnim
+061E 2 LineReelAnim
+0620 2 LineStrain ; snaps at 64
+0622 2 LooseHookX ; 1/16 pixel
+0624 2 LooseHookY
+0626 2 LooseHookVx ; 1/16 pixel per frame
+0628 2 LooseHookVy
+062A 2 LooseHookAngle ; $8000 = active
+062C 2 LooseHookSpin
+062E 2 LineBudget
+0630 2 LineCastPad

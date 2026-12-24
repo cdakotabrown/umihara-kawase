@@ -1,0 +1,175 @@
+819A88 ObjectPoolClear ; ported: c/objects.c
+819AA0 ObjectPoolUpdate ; run the 12 objects at $0800
+819AC3 ObjectUpdate ; A = flags, X = object; working copy of the first 12 bytes at $A0
+819AEF ObjectFinish ; write the copy back, off-field and girl contact
+819B4E ObjectTouchTest
+819B9E TouchDeadly ; class + $1C
+819BA4 TouchKnock
+819BAD TouchKnockStrong
+819BB6 TouchBurst ; knocks her and goes up in smoke
+819BC2 ObjectKnockGirl ; Y = speed
+819BD7 ObjectCatch ; into the rucksack
+819BF7 ObjectRemove
+819C1C ObjectReleaseOwnSlot
+819C22 ObjectReleaseSlot ; A = slot: take its weight off the spawn pressure
+819C3F ObjectHooked ; dizzy or on the hook
+819C5C ObjectShakeOff ; class + $06: carry on at once
+819C70 ObjectDizzy ; class + $06
+819C9E ObjectReelIn ; half circle over her head into the rucksack, then the score
+819D45 ObjectDizzySound
+819D64 ObjectOnHook
+819DAA ObjectPulled ; class + $1A
+819EDD ObjectClampSpeed ; 6 pixels per frame
+819F12 ObjectFriction
+819F90 ObjectGravity
+819FA6 ObjectWallGravity
+819FCD ObjectDrift
+819FDE ObjectFall ; gravity, move, land; Y = result bits
+819FF3 ObjectStep ; the same without gravity
+819FFB ObjectLand
+81A018 ObjectStopAt
+81A02D ExtraLifeUpdate
+81A033 PuffUpdate
+81A0A1 ObjectDie
+81A0A7 ObjectToPuff
+81A0D0 SplashUpdate
+81A0EC BlindDizzy
+81A102 BlindHooked
+81A154 BlindUpdate
+81A1D9 GoldfishUpdate
+81A1F3 SharkAttack ; 22 bytes, WalkerAttack in c/enemies.c
+81A209 SharkUpdate
+81A283 TroutAttack
+81A299 TroutUpdate
+81A29E EelAttack
+81A2B4 EelUpdate
+81A38F WalkerLook
+81A3BC WalkerWalk
+81A3C9 WalkerMove
+81A43F ScallopUpdate
+81A4FB ScallopFly
+81A639 ScallopFlyFrames
+81A659 ScallopWaitFrames
+81A679 SnailCrawl ; vx, vy per heading
+81A699 SnailCorner
+81A6B9 SnailSurfaces ; by wall bits
+81A6C9 SnailAheadBits
+81A6D9 SnailDizzy
+81A6F3 SnailUpdate
+81A8E7 SnailPicture
+81A9A6 SnailTurn ; carry = gone round five times
+81A9FD FishBucketHooked
+81AA0B FishBucketUpdate
+81AA4D FrogBucketHooked
+81AA5B FrogBucketUpdate
+81AAA8 BucketThrow
+81AAE2 BucketStand
+81AB0E BucketPicture
+81AB28 FlyingFishUpdate
+81AB73 FrogDizzy
+81AB7C FrogUpdate
+81AC2B PufferfishUpdate ; unused
+81ADCF PufferfishTurnFrames
+81ADDD LurkerDizzy
+81ADE8 LurkerUpdate
+81AECD FlatfishHooked
+81AEEB FlatfishUpdate
+81AFA8 OctopusWallDizzy
+81AFB9 OctopusHooked
+81AFC0 OctopusWallHooked
+81AFC7 OctopusUpHooked ; unused
+81B018 OctopusUpUpdate ; unused
+81B021 OctopusUpdate
+81B030 OctopusWallUpdate
+81B1B7 OctopusWalk
+81B1C0 OctopusStop ; quirk: $94 is wrong here after a bump
+81B26A ObjectBrakeY
+81B287 InkTouch
+81B2B7 InkUpdate
+81B3A7 AnemoneDizzy
+81B3BC AnemoneHooked
+81B3F1 AnemoneFloorKind ; 12 bytes, AnemoneKind in c/enemies.c
+81B3FD AnemoneWallLeftKind
+81B409 AnemoneWallRightKind
+81B415 AnemonePurpleKind
+81B421 AnemonePurpleUpdate ; unused
+81B428 AnemoneUpdate
+81B42F AnemoneWallUpdate ; unused
+81B484 AnemoneAimUp ; kind + $04
+81B4A0 AnemoneAimWall ; kind + $04
+81B4E7 AnemoneMoveFloor ; kind + $02
+81B4F1 AnemoneMoveWall ; kind + $02
+81B50F AnemoneShoot
+81B5F0 AnemonePicture
+81B614 CatfishDizzy ; unused, as the next three
+81B627 CatfishHooked
+81B661 CatfishUpdate
+81B7D1 CatfishShoot
+81B849 TadpoleUpdate
+81B99B TadpoleAirPicture
+81B9BC TadpoleSpitPicture
+81B9CF TadpoleSpit
+81BA34 BigSplashUpdate
+81BA50 FrogletDizzy
+81BA80 FrogletUpdate
+81BC3D GiantSeahorseUpdate
+81BD2E GiantSeahorseSpit
+81BD90 GiantSeahorseBigInk
+81BE54 SeahorseUpdate
+81BEE9 SeahorseSquirt
+81BF33 BabySeahorseUpdate
+81BFF6 CrabLegSpeeds
+81C016 CrabHoles ; per round: map cell - $0B00, or $FFFF
+81C036 CrabHoleWidths
+81C056 CrabUpdate
+81C24B CrabWalk
+81C285 ObjectFaceGirl
+81C297 CrabGoTo ; $88 = x; carry = arrived
+81C2E0 CrabSetLegs
+81C2EE CrabBlowBubble
+81C350 CrabBreakFloor
+81C414 RubbleFrames
+81C457 RubbleUpdate
+81C490 BubbleDizzy
+81C499 BubbleTouch
+81C4A7 BubbleHooked
+81C4B8 BubblePop
+81C4F7 BubbleUpdate
+81C5FC BubbleFrogUpdate
+81C677 BeakfishWaves ; count, $4000 formation, $2000 circles, $0700 shape
+81C67D BassWaves
+81C685 FormationTurn
+81C695 FormationShapes ; pointers to (direction, radius) pairs
+81C725 BeakfishSchoolUpdate
+81C72C BassSchoolUpdate
+81C7E5 SchoolSend
+81C86D SchoolLead
+81C8B0 SchoolFishDizzy
+81C8D2 SchoolFishUpdate
+81CA22 FishSteerLeader
+81CA35 FishSteerFollow ; Y = object (only its $0C, $0E are read)
+81CA48 FishSteerAlone
+81CAD1 FishSwim
+81CB4D FishDirectionToGirl
+81CB50 FishDirectionTo
+81CB6D SpawnReset
+81CBBF SpawnNoise
+81CBD0 SpawnUpdate
+81CC72 ObjectCreateFar
+81CC76 ObjectCreate ; A = slot, $82 = slot appearing from the puff; carry = failed, $92 = object
+81CC8A ObjectCreateChild ; at the body at $A0
+81CCB4 ObjectAllocate
+81CD0E BirthAtParent ; class + $16
+81CD23 SpawnFindPlace ; -> $80, $82
+81CDF0 AppearPuff ; class + $02
+81CE17 AppearWalkerOnce
+81CE23 BirthOnce
+81CE2F AppearWalkerTwice
+81CE3B BirthTwice
+81CE49 AppearTall
+81CEA0 AppearScallop
+81CEB3 AppearSmallCrawler
+81CEC1 AppearSmall
+81CEFD ObjectPlaceCommon ; $80 = facing left, $82 = map cell, $84 = slot
+81CF9C BirthExtraLife
+81CFEC AppearFrogBucket

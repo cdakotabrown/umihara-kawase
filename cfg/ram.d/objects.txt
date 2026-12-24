@@ -1,0 +1,6 @@
+026B 2 ObjectCount
+04A0 8 SpawnWait ; per random slot 1-4: frames before it may send another
+04DC 2 GirlYClock
+04DE 2 GirlYMean ; her y averaged over 64 frames
+04E0 20 GirlYLog
+0800 1F8 Objects ; 12 x $2A, struct Object in c/objects.h

@@ -1,0 +1,22 @@
+0260 2 PauseButtons ; complement of Start / Select last frame
+026D 1 SecondTicks ; frames left of the current second
+026E 2 ClockBcd ; minutes, seconds
+0270 2 TitleCursor
+0272 2 TitleTimeout ; frames; also a timer in the ending
+0274 2 TitleSelects
+0320 8 LivesText
+0B80 C HdmaLayers
+0B8C C HdmaLayersWater ; rebuilt every even frame
+0B98 10 HdmaText
+0BA8 2 WaterScrollX
+0BAA 2 WaterScrollY
+0BB0 2 WaterX
+0BB2 2 WaterLevel ; pixels from the field's top
+0BB6 2 WaterRestLevel
+0BB8 2 WaterSpeedX
+0BBA 2 WaterSpeedY
+0BBC 2 WaterY ; body units: 1/64 pixel + $4000
+0BBE 2 WaterYBefore
+0BC2 2 WaveClock
+0BC4 2 WaveSpeed
+0BC6 2 WaveEnd

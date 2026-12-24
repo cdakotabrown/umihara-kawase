@@ -1,0 +1,3 @@
+04A8 8 SpawnWeight ; object slots 1-4, from the field header
+04B0 8 SpawnLimit
+04C0 2 SpawnPressure

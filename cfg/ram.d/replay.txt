@@ -1,0 +1,8 @@
+0214 2 CameraX64 ; 1/64 pixel
+0216 2 CameraY64
+0267 2 TutorialScript ; bank $82
+0269 2 TutorialLeft ; frames left of the current run
+7EAFFC 2 RingOldest ; offset of the oldest take
+7EAFFE 2 RingNewest ; offset of the current take
+7EB000 800 TakeRing ; the last attempts, see docs/replay.md
+7ECC00 200 StaffRollLineSlots

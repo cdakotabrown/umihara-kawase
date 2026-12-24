@@ -1,0 +1,28 @@
+8090AF PlayerInit
+80914E PlayerTouchDeadly
+809170 PlayerFallOut
+80917E PlayerCrushed
+8091AB PlayerBeginDeath ; carry set: already dying or leaving
+8091D4 PlayerKnockDown ; A bit 0 = to the left, Y = speed, bit 15 = hard
+809239 PlayerUntouchable
+809276 PlayerTakeLadderOrDoor
+8092C2 PlayerLadderStep
+80936E PlayerLadderPose
+8093FA PlayerLadderLeave
+8094C7 PlayerWalkToLadder
+809521 PlayerLedgeStep
+809666 PlayerLedgeBlocked
+80967A PlayerLedgeDrop
+80967E PlayerLedgeLeave
+8096FA PlayerLedgeMove ; negative: crushed; carry: did not end up where the climb wanted
+80972F PlayerUpdate ; once per frame
+8097C6 PlayerTryLadderOrDoor
+809862 PlayerSteerInAir
+8098E9 PlayerWalk
+809B69 PlayerMoveAndCollide
+809BCB PlayerOnGround
+809CC4 PlayerTryLedge
+809DBD PlayerKnockdownPose
+809E00 PlayerFinish
+809E43 PlayerStorePixels
+809EE0 PlayerSlopePush

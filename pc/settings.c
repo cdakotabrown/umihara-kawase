@@ -38,6 +38,8 @@ const SettingInfo setting_info[] = {
       "The game's hidden 30 minutes, the time in this field and your best. When it matters: at first, in a pause, and near the end.", LOCKED(TIMER_OFF) },
     { "steady_water", &settings.steady_water, 1, 0, 1, 1, SWITCH, "Steady water",
       "The console draws the water darker in every other picture, which flickers. On: always halfway.", LOCKED(0) },
+    { "reel_while_steering", &settings.reel_steer, 0, 0, 1, 1, SWITCH, "Reel while steering",
+      "Up and down work the line while you also hold left or right. The original wants them alone. Recordings remember it.", LOCKED(0) },
     { "stopped", &settings.stopped, 0, 0, 1, 1, SWITCH, "", "" },
     { "vsync", &settings.vsync, 1, 0, 1, 1, SWITCH, "Wait for the display (vsync)",
       "On: no tearing. Off: the shortest delay between button and picture." },

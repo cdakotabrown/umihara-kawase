@@ -1024,7 +1024,7 @@ static void state_flying(void) {
 static u16 reel(void) {
     enum { KEY_UP = 0x10, KEY_DOWN = 0x08, FRAME = 0x20, STARTED = 5 * FRAME };
     bool on_ground = player_flags & PLAYER_ON_GROUND;
-    u8 key = (pad_held >> 7 & 0x1E) | on_ground;
+    u8 key = (pad_held >> 7 & (pad_held & PAD_REEL ? KEY_UP | KEY_DOWN : 0x1E)) | on_ground;
     if ((key ^ line.reel_key) & 0x1F) { line.reel_key = key; return line.rest; }
     if (line.reel_key < 0x100 - FRAME) line.reel_key += FRAME;
     if (line.reel_key < STARTED) return line.rest;

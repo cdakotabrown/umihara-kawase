@@ -5,6 +5,7 @@ is in [playing.md](playing.md). This is how they are made, and what could still 
 
 **The rule: Enhanced does not touch the game's logic.** A recording depends on the field, one flag and the buttons, so any change to movement, enemies or the line
 would break it. What `pc/ui_enhanced.c` does to the game is hold back a button and load states; what `host.c` and `video.c` do is draw.
+One option goes further, and is off until the player chooses it: Reel while steering, below.
 
 | | Original | Enhanced | where |
 |---|---|---|---|
@@ -27,9 +28,20 @@ would break it. What `pc/ui_enhanced.c` does to the game is hold back a button a
 **Checked by** `tools/check_early.py` (pictures, memory and sound) and, in `tools/check_frontend.py`: `retry`, `comes_back`, `styles` (the same buttons leave the same
 memory in both), `keeps_line`, `quick_hands`, `displays`.
 
+## Reel while steering
+The original reels only while up or down is held alone (`reel` in `c/line.c`); left or right with it stops the line. With `reel_while_steering = on` a side held too
+does not count. This changes what a button does, so a recording has to know it. `enhanced_pad` marks the pad with `PAD_REEL` (`c/game.h`), one of the four low bits
+that a console's pad always has at 0, only while up or down is held together with a side. The recorder keeps the mark in bit 5 of the buttons, which the original
+writes as 0 and ignores when it plays. So:
+- every frame of a recording carries what it was played with, whatever the option is when it is watched, and recordings from a console or the ROM never have it;
+- runs in the stage editor, saved states and rewinding hold the pad itself, and with it the mark;
+- a console or another emulator ignores bit 5: there a recording made with it plays, but goes another way at the first such frame.
+
+Checked by `reel_steers` in `tools/check_frontend.py`, and by the comparison with the original, whose pads never have the mark.
+
 ## Ideas for later
 Size: S is small, M medium, L large.
-- **Controls** (M): hold or toggle for the line, own buttons for reeling, the right stick casts, quick save on the controller.
+- **Controls** (M): hold or toggle for the line, own buttons for reeling (which could use `PAD_REEL`), the right stick casts, quick save on the controller.
 - **Rumble** (S) for a bite and a line about to break.
 - **Recordings as files** (M): every attempt kept and shared. The battery RAM holds about 6 minutes in all.
 - **Practice** (M): start at any of the 49 fields. The original has the code for it, but nothing in its menu leads there.

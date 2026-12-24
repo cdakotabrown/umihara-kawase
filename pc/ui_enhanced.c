@@ -133,6 +133,8 @@ void enhanced_checkpoint(void) {
 }
 
 uint16_t enhanced_pad(int player, uint16_t pad) {
+    bool up = pad & BTN_UP, down = pad & BTN_DOWN;
+    if (!player && game_flags & GAME_RUNNING && setting_now(&settings.reel_steer) && up != down && pad & (BTN_LEFT | BTN_RIGHT)) pad |= PAD_REEL;
     if (player || !style_enhanced() || !enhanced_in_game()) return pad;
     /* The game remembers Start from the attempt before: held to skip the introduction, it would pause the field at once */
     if (!(pad & BTN_START)) swallow_start = false;

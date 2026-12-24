@@ -584,6 +584,62 @@ def keeps_line_2():
     need(lines(text) == ["hooked"] * 2 and re.findall(r"pads: (\w+)", text) == ["4000"], "a controller: %s" % text[-500:])
 
 
+def line_frames(text):
+    return {int(n): (state, int(rest), int(x)) for state, rest, x, n in re.findall(r"line: (\w+), rest (\d+), girl (-?\d+), frame (\d+)", text)}
+
+
+def reel_steers():
+    """reeling while steering: only if it is on, not in the Original style; an attempt saved with it on or off plays the same with the other setting"""
+    def play(name, on, style="enhanced"):
+        folder = fresh(name)
+        open(folder + "/umihara.ini", "w").write("reel_while_steering = %s\nplay_style = %s\n" % (on, style))
+        s = Script(300).key("Return").at(695).do("key+X").at(60).do("line", "key+Down", "key+Right", gap=1)
+        s.do(*["line"] * 30, gap=1).do("key-Down").do(*["line"] * 10, gap=1).do("key-Right", "key+Up", "key+Left", gap=1).do(*["line"] * 20, gap=1).do("key-Up", "key-Left", gap=1)
+        s.do(*["line"] * 20, gap=1).do("key-X", "poke=25A:00", "poke=43C:3C").at(850)            # the last life
+        for k in "Down Return - - Down Down X Down Down X Return - X - X -".split():                 # REPLAY, save, the attempt, its name, yes
+            s.do(*(["key+" + k, "key-" + k] if k != "-" else [])).at(35 if k != "-" else 40)
+        return folder, line_frames(run(folder, s.do("quit"), timeout=90))
+    def watch(folder, on):
+        path = folder + "/umihara.ini"
+        text = open(path).read()
+        need("reel_while_steering = " in text, "not in umihara.ini")
+        open(path, "w").write(re.sub("reel_while_steering = .*", "reel_while_steering = " + on, text))
+        s = Script(450)
+        for k in "Down Return - - Down X Down Down X - X".split(): s.do(*(["key+" + k, "key-" + k] if k != "-" else [])).at(35 if k != "-" else 40)
+        return line_frames(run(folder, s.do(*["line"] * 900, gap=1).do("quit"), timeout=90))
+    jobs = ThreadPoolExecutor(3)
+    (steering, on), (plain, off), (_, original) = [j.result() for j in [jobs.submit(play, *a) for a in (("reel_on", "on"), ("reel_off", "off"), ("reel_original", "on", "original"))]]
+    rests = lambda played: [r for _, (_, r, _) in sorted(played.items())]
+    need(all(state == "hooked" for state, _, _ in on.values()) and min(rests(on)) < rests(on)[0] - 30, "on, it does not reel: %s" % rests(on))
+    need(rests(on)[-1] > min(rests(on)) + 10, "nor out: %s" % rests(on))
+    need(len(set(rests(off))) == 1 and off == original, "off or in the Original style it reels: %s, %s" % (rests(off), rests(original)))
+    compared = 0
+    for (folder, played), other in ((steering, on), "off"), ((plain, off), "on"):
+        seen = watch(folder, other)
+        both = sorted(set(played) & set(seen))
+        need(len(both) > 60, "the recording was not watched: %d frames" % len(both))
+        wrong = [n for n in both if played[n] != seen[n]]
+        need(not wrong, "watched with it %s: frame %d is %s, was %s" % (other, wrong[0] if wrong else 0, seen[wrong[0]] if wrong else "", played[wrong[0]] if wrong else ""))
+        compared += len(both)
+    return "%d frames as recorded" % compared
+
+
+def reel_steers_editor():
+    """a run kept in a stage's file, made with reeling while steering, is watched the same with it off"""
+    folder = fresh("reel_editor")
+    open(folder + "/umihara.ini", "w").write("reel_while_steering = on\n")
+    s = Script(200).do("ed:open").at(10).do("ed:tap Play").at(150).do("key+X").at(60).do("line", "key+Down", "key+Right", gap=1).do(*["line"] * 40, gap=1)
+    run(folder, s.do("key-Down", "key-Right", "key-X").at(20).key("Escape").at(10).do("ed:tap Save").at(10).do("quit"), timeout=90)
+    need("run " in open(folder + "/mods/My stages/stages/00.tmj", encoding="utf-8").read(), "the run is not in the stage's file")
+    played = line_frames(run(folder, Script(200).do("ed:open").at(10).do("ed:tap Watch").at(150).do(*["line"] * 130, gap=1).do("quit"), timeout=90))
+    open(folder + "/umihara.ini", "w").write("reel_while_steering = off\n")
+    seen = line_frames(run(folder, Script(200).do("ed:open").at(10).do("ed:tap Watch").at(150).do(*["line"] * 130, gap=1).do("quit"), timeout=90))
+    hooked = [n for n in sorted(played) if played[n][0] == "hooked"]
+    need(len(hooked) > 40 and played[hooked[-1]][1] < played[hooked[0]][1] - 30, "the run does not reel: %s" % [played[n] for n in hooked][::8])
+    need(played == seen, "the run in the editor depends on the option")
+    return "%d frames" % len(seen)
+
+
 def quick_hands():
     """a button pressed and let go within one frame counts; a stick near an edge does not flicker; F9 asks; a demo does not shake the pad"""
     folder = fresh("quick_hands")
@@ -963,7 +1019,7 @@ def timing():
 def groups():
     return {"start": [first_start, first_start_quit, rom_beside_program, not_writable, ini_by_hand, ini_older, ini_damaged, menu_mouse, menu_pad, two_pads, bindings, fullscreen],
             "pages": [pages_small, pages_normal, pages_wide, pages_large, pages_fullscreen, pictures],
-            "play": [states, keeps_line, keeps_line_2, retry, comes_back, styles, quick_hands, rewind_and_speed, stick, pauses, battery, sound_lost, files],
+            "play": [states, keeps_line, keeps_line_2, retry, comes_back, styles, quick_hands, reel_steers, reel_steers_editor, rewind_and_speed, stick, pauses, battery, sound_lost, files],
             "editor": [editor_builds, editor_plays, editor_keeps, editor_sizes],
             "safety": [killed, disk_full, older_recordings, stuck],
             "any_time": [killed_any_time],

@@ -101,6 +101,14 @@ enum { host_field_alone = -1 };
 static inline void host_field_over(bool cleared) { (void)cleared; }
 #endif
 
+/* Not in the original: the program may mark a pad with this, one of the four low bits that are always 0 on a console's pad. Then up or down
+ * let the line out and in although left or right is held too (reel in line.c). Recordings keep it in the bit that X would have. */
+#ifdef UMIHARA_PROGRAM
+enum { PAD_REEL = 0x0002 };
+#else
+enum { PAD_REEL = 0 };
+#endif
+
 /* writes to PPU/APU/DMA registers go through these (c/tests/harness.c just logs them) */
 void hw_write8(u16 reg, u8 v);
 void hw_write16(u16 reg, u16 v);

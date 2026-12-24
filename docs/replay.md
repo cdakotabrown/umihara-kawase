@@ -21,7 +21,7 @@ A `what` word, then runs of equal input.
 
 Run = `frames << 8 | buttons`, 1-255 frames; longer input takes several runs. Buttons, bit 7 down: **B, A, (X), L, up, down,
 left, right**. The frame loop has already merged X into B and Y into A. R, Select and Start are not recorded; playback drops
-bit 5 (X).
+bit 5 (X). The PC program uses this bit for Reel while steering ([ENHANCED.md](ENHANCED.md)).
 
 - The first run is always `$00FF`, no frames: the recorder needs something the first real input differs from. Playback
   starts *on* it with one frame left, so it moves on at once.

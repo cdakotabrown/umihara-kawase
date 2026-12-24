@@ -348,6 +348,7 @@ static void page_game(void) {
     if (style_enhanced()) setting(&settings.fast_speed);
     setting(&settings.pause_unfocused);
     setting(&settings.rumble);
+    setting(&settings.reel_steer);
     heading("LANGUAGE");
     note("The game is in Japanese and English as it was on the console; there is nothing to choose.", SOFT);
 }

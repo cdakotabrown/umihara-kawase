@@ -769,7 +769,7 @@ static void script_action(char *a) {
     else if (!strcmp(a, "field")) printf("%lu field: %02X, frame %u, lives %02X, clock %u, state %s, speed %d\n", tick, stage_id, stage_frame, lives, time_left, state_moment(), fast);
     else if (!strncmp(a, "ed:", 3)) { if (!editor_test(a + 3)) printf("%lu script: the editor cannot do %s\n", tick, a); }
     else if (!strcmp(a, "water")) printf("%lu water: %u\n", tick, *(uint16_t *)&wram[0x0BBC]);
-    else if (!strcmp(a, "line")) printf("%lu line: %s\n", tick, !(line.flags & LINE_OUT) ? "none" : line.flags & LINE_HOOKED ? "hooked" : "flying");
+    else if (!strcmp(a, "line")) printf("%lu line: %s, rest %d, girl %d, frame %d\n", tick, !(line.flags & LINE_OUT) ? "none" : line.flags & LINE_HOOKED ? "hooked" : "flying", line.rest & 0x7FFF, line.node[(line.chain >> 4) + 1].x, (s16)stage_frame);
     else if (!strcmp(a, "pads")) printf("%lu pads: %04X %04X\n", tick, snes.joy[0], snes.joy[1]);
     else if (!strncmp(a, "battery=", 8)) for (int i = 0; i < (int)sizeof sram; i++) sram[i] = atoi(value) + i * 7;
     else if (!strcmp(a, "pad+")) {

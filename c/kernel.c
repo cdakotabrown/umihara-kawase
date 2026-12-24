@@ -29,7 +29,7 @@ static void dma_to_vram(u16 vram, u32 src, u16 size) {
 
 /* Part of $8080E8. X counts as B and Y as A, so jumping and casting each have two buttons. */
 static u16 read_pad(u16 joy, u16 serial) {
-    u16 pad = hw_read16(joy) & 0xFFF0;
+    u16 pad = hw_read16(joy) & (0xFFF0 | PAD_REEL);
     if (pad & BTN_X) pad |= BTN_B;
     if (pad & BTN_Y) pad |= BTN_A;
     return pad | (hw_read8(serial) & PAD_CONNECTED);
@@ -75,9 +75,9 @@ static bool log_forget_oldest(void) {
 
 static void log_mark_end(void) { log_word((log_newest + 2) & LOG_MASK) = log_write | 0x8000; }
 
-/* Only the direction pad, B, A and L matter to the game; they are squeezed into one byte. */
-static u8 pack_buttons(u16 pad) { return (pad >> 8 & 0x8F) | (pad & (BTN_A | BTN_L)) >> 1; }
-static u16 unpack_buttons(u8 code) { return (code & 0x8F) << 8 | (code << 1 & (BTN_A | BTN_L)); }
+/* Only the direction pad, B, A and L matter to the game; they are squeezed into one byte. The original leaves bit 5 empty. */
+static u8 pack_buttons(u16 pad) { return (pad >> 8 & 0x8F) | (pad & (BTN_A | BTN_L)) >> 1 | (pad & PAD_REEL) << 4; }
+static u16 unpack_buttons(u8 code) { return (code & 0x8F) << 8 | (code << 1 & (BTN_A | BTN_L)) | (code >> 4 & PAD_REEL); }
 
 /* Second half of func_808B34: append this frame to the recording */
 static void record_input(void) {

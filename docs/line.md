@@ -18,7 +18,7 @@ number: `length - rest length` = stretch, which pulls the girl and snaps the lin
 | flight speed | 4 pixels per frame; diagonally 2 or 3 steps, 2.83 on average (`$D4`/256 accumulator) |
 | longest cast, longest rest length | 104 pixels (`$68`) |
 | coming back | 8 pixels per frame along the line |
-| reeling | up = longer, down = shorter, held alone; starts in the 6th frame with 1 pixel, then 2 per frame |
+| reeling | up = longer, down = shorter, held alone (in Enhanced, if chosen, also together with left or right: `PAD_REEL`, `c/game.h`); starts in the 6th frame with 1 pixel, then 2 per frame |
 | reeling in is refused | when stretch would exceed 24 pixels; from 9 to 24 it is 1 pixel per frame slower on the ground |
 | pull on the girl (`$80A37C`) | stretch / 32 pixels per frame^2, at most 30/32 (stretch 30) |
 | snapping | each frame adds stretch - 60 to `strain`; at 64 it snaps. Stretch below 60 resets it |

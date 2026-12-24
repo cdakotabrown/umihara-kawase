@@ -21,7 +21,7 @@ struct Settings {
     int window_width, window_height;                  /* 0 = choose by the size of the screen */
     int fullscreen, vsync, scaling, square_pixels, view, hud_edges, sprite_limit;
     int volume, music, effects, interpolation, latency;
-    int play_style, autosave, timer, steady_water;
+    int play_style, autosave, timer, steady_water, reel_steer;
     int stopped;                                      /* the program was closed in the middle of a game: offer to go on */
     int rewind, fast_speed, pause_unfocused, rumble, stick, dead_zone, both_play;
     int key[PLAYERS][ACT_COUNT][KEYS];                /* SDL scancodes, 0 = none */

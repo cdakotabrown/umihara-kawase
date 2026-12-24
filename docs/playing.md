@@ -12,7 +12,7 @@ The program writes the game's pictures, stages and sounds as ordinary files into
 
 ## Playing
 Reach the door of each field. Cast the line with a direction held; the hook sticks in walls and creatures. While you hang, up lets the line out
-and down pulls it in. A hooked creature gets dizzy; reel it in and it goes into the rucksack.
+and down pulls it in, as long as you hold neither left nor right (see "Reel while steering" below). A hooked creature gets dizzy; reel it in and it goes into the rucksack.
 
 | | keys | controller (by position) |
 |---|---|---|
@@ -39,7 +39,9 @@ and down pulls it in. A hooked creature gets dizzy; reel it in and it goes into 
 All of these can be changed in the menu under Controls. Esc always opens the menu. Letters mean places on an American keyboard; the menu shows
 what is printed on yours.
 
-**Enhanced and Original** (menu, Game, Play style). The rules, the physics and the enemies are the same in both, so recordings play in both.
+**Enhanced and Original** (menu, Game, Play style). The rules, the physics and the enemies are the same in both, so recordings play in both. The one exception is off until
+you choose it: **Reel while steering** (Enhanced; menu, Game) lets up and down work the line while you also hold left or right, which makes swings easier than
+the game meant them to be. A recording remembers it, so it plays right with the option on or off; only a real console or an emulator would play it differently.
 - **Enhanced**, the normal one: a wide view, steady water, each picture one frame sooner after a button, retry, rewind, fast forward, the clocks.
 - **Original**: as on the console. The 4:3 view, its sprite limit and its flickering water, and none of the aids. Settings that Original decides
   are grey in the menu; your own values come back when you return to Enhanced. Saved states, scaling, volumes and keys work in both.
@@ -66,7 +68,7 @@ empty, the menu opens by itself; plug it in again at any time.
 | Video | fullscreen, window size, scaling, pixel shape, view width, place of score and time in a wide view, steady water, the console's sprite limit, waiting for the display |
 | Sound | volume, music, effects, sample playback, sound delay, sound test |
 | Controls | keys and buttons for each player, player 2 plays too, left stick, its dead zone, back to normal |
-| Game | play style, saving by itself, the clocks, rewind on or off, fast forward speed (2 to 10 times), pause in the background, rumble (off at first; for a catch and a lost life) |
+| Game | play style, saving by itself, the clocks, rewind on or off, fast forward speed (2 to 10 times), pause in the background, rumble (off at first; for a catch and a lost life), reel while steering (off at first) |
 | Extras | sound test, stage editor, mods, your folder, about |
 | Help | the most useful keys as they are set now |
 

@@ -26,6 +26,8 @@ PLAYING
 Reach the door of each field. Throw the line in the direction you hold; the hook
 sticks in walls and creatures. While you hang, up lets the line out, down pulls it
 in. A hooked creature gets dizzy; reel it in and it goes into the rucksack.
+To work the line while you also hold left or right: menu (Esc), Game, Reel while
+steering.
 
                           Keys                 Controller (by position)
   walk, aim               arrows               direction pad, left stick

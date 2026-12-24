@@ -41,10 +41,15 @@ in. A hooked creature gets dizzy; reel it in and it goes into the rucksack.
   quick save, quick load  F5, F7
   rewind (hold)           R                    left trigger
   fast forward (hold)     Tab                  right trigger
+  retry this field        F2                   press the right stick
   freeze, one frame       P, N
   screenshot              F12
   fullscreen              F11 or Alt+Enter
-  reset                   F9
+  reset (asks first)      F9
+
+The program saves at each new field and when you close it, and offers to go on there.
+Prefer it as on the console, without a wide view, retry or shorter waits? Menu, Game,
+Play style: Original.
 
 Everything can be changed in the menu: keys, buttons, a wider picture, scaling, sound
 and more. A second controller does the same as the first, for taking turns.

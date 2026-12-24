@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../c/kernel.h"
+#include "../c/hud.h"
 #include "host.h"
 #include "parity.h"
 #include "snes/snes.h"
@@ -256,10 +257,46 @@ static void draw(void) {
     ppu_take_hdma_cost();
 }
 extern int ppu_mosaic_counter;
+bool host_early, host_steady_water;
+
+/* The console shows a frame's work only after the next vblank has uploaded it, and by then the water line belongs to the frame after. In a
+ * field we know what comes next: that vblank, then water_line_set at the top of the loop (c/kernel.c stage_run and ending_run, c/hud.c
+ * pause_frame). So do both now, draw, and put everything back. It is the very picture that otherwise comes one frame later
+ * (tools/check_early.py). False: not such a moment. */
+static bool draw_early(void) {
+    ResumePoint at = state_here();
+    if (!host_early || host_parity || !ppu_fb || !(snes.nmitimen & 0x80)) return false;
+    if (at != RESUME_STAGE && at != RESUME_PAUSE && at != RESUME_ENDING) return false;
+#ifdef HAVE_VIEW
+    static u8 kept_wram[sizeof wram];
+    static Snes keep;
+    static View kept_view;
+    int mosaic = ppu_mosaic_counter;
+    u16 line = irq_line;
+    memcpy(kept_wram, wram, sizeof wram); keep = snes; kept_view = view;
+    video_vblank();
+    nmi_handler();
+    if (at == RESUME_ENDING && !RAM16(0x0272)) hw_write16(0x212C, 0x0013);         /* TM; the water is gone */
+    else {
+        /* the original draws the waves in every other frame, and the water darker in those; steady: every frame halfway */
+        if (host_steady_water) stage_flags |= STAGE_ODD_FRAME;
+        water_line_set();
+        if (host_steady_water) { water.brightness = 9; video_half_waves = true; }
+    }
+    draw();
+    video_half_waves = false;
+    memcpy(wram, kept_wram, sizeof wram); snes = keep; view = kept_view;
+    ppu_mosaic_counter = mosaic; irq_line = line;
+    return true;
+#else
+    return false;
+#endif
+}
+
 void host_draw(void) {
     static Snes keep;
     int mosaic = ppu_mosaic_counter;
-    if (!ppu_fb) return;
+    if (!ppu_fb || draw_early()) return;
 #ifdef HAVE_VIEW
     static View kept_view;
     kept_view = view;
@@ -279,7 +316,10 @@ static void frame_pass(bool extra) {
     showing = true;
     if (mclk < frame_end) mclk = frame_end;
     frame_end = mclk + FRAME_CLOCKS;
+    u32 *to = ppu_fb;
+    if (!extra && draw_early()) ppu_fb = NULL;        /* what drawing does to the machine must happen all the same */
     draw();
+    ppu_fb = to;
     snes.frame++;
     frontend_frame();
     if (host_parity) parity_read_pads(&snes.joy[0], &snes.joy[1], &(u8){ 0 });

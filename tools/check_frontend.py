@@ -57,10 +57,11 @@ class Script:
 
 
 def run(folder, script, *extra, env=(), program=PROGRAM, real_time=False, forced=True, timeout=60, code=0, kill_after=None):
-    e = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software", UMI_LOG="1", UMI_ACTIONS=str(script))
+    e = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software", UMI_LOG="1", UMI_ACTIONS=str(script), UMI_NEW="1")
     e.pop("UMI_FAST", None)
     if not real_time: e["UMI_FAST"] = "1"
     e.update(dict(env))
+    if not e["UMI_NEW"]: del e["UMI_NEW"]                # env={"UMI_NEW": ""}: with the offer to go on where one stopped
     if program.endswith(".exe"): e.update(SDL_VIDEODRIVER="dummy", WINEDEBUG="-all")     # its SDL has no "offscreen"
     command = (["wine"] if program.endswith(".exe") else []) + [program] + (["--folder", folder] if forced else []) + list(extra)
     if kill_after: command = ["timeout", "-s", "KILL", str(kill_after)] + command
@@ -128,6 +129,9 @@ def first_start():
     need("unpack" in troubles[1], "the ZIP is not explained: " + troubles[1])
     need(memory(text) and memory(text)[0][1] > 50, "the game did not start")
     need(os.path.exists(folder + "/umihara.pak"), "no pak was written")
+    need("say: Ready" in text, "no word that the ROM was taken")
+    text = run(fresh("first_hint", pak=False), Script().do("drop=" + ROM).at(700).do("quit"), real_time=True)
+    need(text.find("Esc: menu") > text.find("say: Ready") > 0, "the first start does not say how to open the menu: " + text[-300:])
     text = run(folder, Script(200).do("memory", "quit"))
     need("start screen" not in text and "trouble" not in text and memory(text)[0][1] > 50, "the second start was not silent")
 
@@ -198,6 +202,18 @@ def ini_by_hand():
     need(re.sub(r"window_\w+ = .*", "", ini(folder)) == re.sub(r"window_\w+ = .*", "", again), "writing twice changes the file")
 
 
+def ini_older():
+    """a file from before there were play styles: its view was the default and becomes the new one, everything else stays; a choice made since then stays"""
+    folder = fresh("ini_older")
+    def start(text):
+        open(folder + "/umihara.ini", "w").write(text)
+        run(folder, Script(60).do("size=640x480").at(5).do("quit"))
+        return [setting(folder, k) for k in ("play_style", "view", "volume", "sprite_limit")]
+    need(start("view = original\nvolume = 40\nsprite_limit = on\n") == ["enhanced", "16:9", "40", "on"], "an older file: " + ini(folder)[:600])
+    need(start("view = 16:10\nvolume = 40\n")[:2] == ["enhanced", "16:10"], "an older file with a view of its own")
+    need(start("view = original\nplay_style = enhanced\n")[1] == "original", "4:3 cannot be chosen")
+
+
 def ini_damaged():
     """a file of rubbish is put aside; a folder in its place does no harm"""
     folder = fresh("ini_damaged")
@@ -223,6 +239,7 @@ def tour(name, size, extra=(), settings=None):
     if settings: s.play()
     s.key("F5").at(200 if not size else 5).do("shot=%s/%s_playing.png" % (SHOTS, name)).key("Escape").do("shot=%s/%s_main.png" % (SHOTS, name))
     for p in PAGES:
+        if p == "video" and settings: s.key("Down")       # in a field there is one more row, "Retry this field"
         s.key("Down", "Return").at(3).do("shot=%s/%s_%s.png" % (SHOTS, name, p))
         if p in ("controls", "help"): s.key(*["PageDown"] * 6).do("shot=%s/%s_%s_end.png" % (SHOTS, name, p))
         if p == "sound": s.key("Up", "Return").at(3).do("shot=%s/%s_soundtest.png" % (SHOTS, name)).key("Escape").key("Escape")
@@ -513,7 +530,7 @@ def states():
     need(m[0] == m[2] and m[1] != m[0], "quick load: %s" % m)
     need("Saved: Slot 1" in text and os.path.exists(folder + "/states/slot-1.state"), "slot 1 was not written")
     s = Script(300).key("P").at(5).key("Escape", "Down", "Down", "Return").key("Right", "Return").at(5).do("memory")
-    s.key("Escape", "Down", "Down", "Return").do("shot=%s/slots.png" % SHOTS).key("Left", "Left", "Return").at(5).do("memory", "quit")
+    s.key("Escape", "Down", "Down", "Return").do("shot=%s/slots.png" % SHOTS).key("Down", "Right", "Right", "Return").at(5).do("memory", "quit")
     text = run(folder, s)
     again = memory(text)
     need(again[0] == m[0], "slot 1 after a restart: %s, was %s" % (again[0], m[0]))
@@ -523,6 +540,135 @@ def states():
     open(folder + "/states/quick.state", "wb").write(b"rubbish" * 100)
     text = run(folder, Script(200).key("P").at(5).do("memory").key("F7").do("memory", "quit"))
     need("Not loaded" in text and memory(text)[0] == memory(text)[1], "a damaged state")
+    before = data(folder + "/states/before-load.state")
+    run(folder, Script(200).key("F7").at(5).do("quit"))
+    need(before and data(folder + "/states/before-load.state") == before, "a load that failed replaced the moment before the last good one")
+
+
+def keeps_line():
+    """hanging on the line: the menu, a rewind, a load and another window do not drop her; the button held all along just goes on"""
+    folder = fresh("keeps_line")
+    hang = lambda: Script(300).key("Return").at(695).do("key+X").at(60).do("line")
+    lines = lambda text: re.findall(r"line: (\w+)", text)
+    frames = lambda text: [b for _, b in memory(text)]
+    text = run(folder, hang().key("Escape").at(20).do("memory").key("Escape").at(30).do("line", "memory", "quit"))
+    need(lines(text) == ["hooked"] * 2 and frames(text)[1] > frames(text)[0] + 15, "the menu, button held: %s, %s" % (lines(text), frames(text)))
+    text = run(folder, hang().key("Escape").at(20).do("key-X").at(5).do("memory").key("Escape").at(30).do("line", "memory", "shot=%s/keeps_line.png" % SHOTS)
+               .do("key+X").at(30).do("line", "memory", "quit"))
+    f = frames(text)
+    need(lines(text) == ["hooked"] * 3 and f[1] <= f[0] + 1 and f[2] > f[1] + 15, "the menu, button let go: %s, %s" % (lines(text), f))
+    text = run(folder, hang().key("Escape").at(20).do("key-X").key("Escape").at(10).key("Z").at(30).do("line", "memory", "quit"))
+    need(lines(text) == ["hooked", "none"], "jump does not go on without the line: %s" % lines(text))
+
+
+def keeps_line_2():
+    """the same: another window, a loaded state, rewinding, a controller"""
+    folder = fresh("keeps_line_2")
+    hang = lambda: Script(300).key("Return").at(695).do("key+X").at(60).do("line")
+    lines = lambda text: re.findall(r"line: (\w+)", text)
+    text = run(folder, hang().do("focus-").at(20).do("focus+").at(20).do("line", "key+X").at(30).do("line", "memory", "quit"))
+    need(lines(text) == ["hooked"] * 3, "another window: %s" % lines(text))
+    text = run(folder, hang().key("F5").do("key-X").at(60).do("line").key("F7").at(30).do("line", "key+X").at(30).do("line", "quit"))
+    need(lines(text) == ["hooked", "none", "hooked", "hooked"], "a loaded state: %s" % lines(text))
+    text = run(folder, hang().do("key-X", "line", "key+R").at(25).do("key-R").at(30).do("line", "key+X").at(30).do("line", "quit"))
+    need(lines(text)[2:] == ["hooked"] * 2, "rewinding: %s" % lines(text))
+    s = Script(100).do("pad+").at(200).button("start").at(690).do("button+x").at(60).do("line")
+    text = run(folder, s.do("pad-").at(20).key("Escape").at(20).do("line", "key+X").at(30).do("line", "quit"))
+    need(lines(text) == ["hooked"] * 3, "a controller that goes away: %s" % lines(text))
+    s = Script(100).do("pad+").at(200).button("start").at(690).do("button+x").at(60).do("line").key("Escape").at(20).button("b").at(30).do("line", "pads", "quit")
+    text = run(folder, s)
+    need(lines(text) == ["hooked"] * 2 and re.findall(r"pads: (\w+)", text) == ["4000"], "a controller: %s" % text[-500:])
+
+
+def quick_hands():
+    """a button pressed and let go within one frame counts; a stick near an edge does not flicker; F9 asks; a demo does not shake the pad"""
+    folder = fresh("quick_hands")
+    pads = lambda text: re.findall(r"pads: (\w+)", text)
+    text = run(folder, Script(300).do("pad+").at(10).do("tap=a", gap=1).do("pads", gap=1).do("pads", "quit"))
+    need(pads(text) == ["8000", "0000"], "a short press: %s" % pads(text))
+    s = Script(300).do("pad+").at(10).do("axis=lefty:100").at(2).do("pads")
+    for x in (36, 44, 36, 47): s.do("axis=leftx:%d" % x, gap=2).do("pads", gap=1)      # the edge of the sector is at 41
+    s.do("axis=leftx:70", gap=2).do("pads").do("axis=leftx:0", "axis=lefty:32", gap=2).do("pads").do("axis=lefty:25", gap=2).do("pads").do("axis=lefty:32", gap=2).do("pads", "quit")
+    got = pads(run(folder, s))
+    need(got == ["0400"] * 5 + ["0500", "0400", "0000", "0000"], "the stick: %s" % got)
+    text = run(folder, Script(300).do("memory").key("F9").at(5).key("Return").at(20).do("memory").key("F9", "Down", "Return").at(5).do("quit"))
+    need(memory(text)[1][1] > memory(text)[0][1] and text.count("say: Reset") == 1 and text.count("One moment") >= 2, "F9: " + text[-500:])
+    text = run(folder, Script(300).key("F1", "F1").at(20).do("quit"))
+    need("menu: Help" in text and "menu: closed" in text, "F1 does not close the help")
+
+
+def where(text): return [dict(zip(("field", "frame", "lives", "clock", "state", "speed"), (int(m[0], 16), int(m[1]), int(m[2], 16), int(m[3]), m[4], int(m[5]))))
+                         for m in re.findall(r"field: (\w+), frame (\d+), lives (\w+), clock (\d+), state (.+), speed (\d)", text)]
+
+
+def retry():
+    """a lost life goes by quickly; Retry goes back to the beginning of the attempt with its lives and clock, also from the menu, and rewinding undoes it"""
+    folder = fresh("retry")
+    s = Script(300).key("Return").at(700).do("field", "poke=43C:3C").at(30).do("field").at(60).do("field").at(150).do("field").at(700).do("field").key("F2").at(5).do("field")
+    s.at(100).do("key+R").at(150).do("key-R").at(5).do("field").at(150).key("Escape").do("shot=%s/retry_row.png" % SHOTS).key("Down", "Down", "Down", "Return").at(5).do("field", "quit")
+    text = run(folder, s)
+    w = where(text)
+    need(w[0]["lives"] == 0x10 and w[1]["speed"] == 0 and w[2]["speed"] == 1 and w[3]["lives"] == 9, "a lost life: %s" % w[:4])
+    need(w[4]["frame"] > 300 and w[4]["clock"] < 1774, "the next attempt: %s" % w[4])
+    need(w[5]["frame"] < 20 and w[5]["lives"] == 9 and w[5]["clock"] == 1774, "retry: %s" % w[5])
+    need(w[6]["frame"] > 300, "rewinding over a retry: %s" % w[6])
+    need(w[7]["frame"] < 20 and w[7]["clock"] == 1774, "retry from the menu: %s" % w[7])
+    text = run(folder, Script(200).key("F2").do("quit"))
+    need("Retry works in a field" in text, "retry on the title: " + text[-200:])
+
+
+def comes_back():
+    """closed in the middle of a game, the next start offers to go on there, once; each new field is saved, the last three are kept"""
+    folder = fresh("comes_back")
+    door = lambda s: s.do("poke=43B:0", "poke=43A:1", gap=1).at(700)
+    s = Script(300).key("Return").at(700)
+    for _ in range(4): door(s).do("field")
+    text = run(folder, s.do("memory", "quit"))
+    w = where(text)
+    need([x["field"] for x in w] == sorted({x["field"] for x in w}) and len(w) == 4, "doors: %s" % w)
+    need(all(os.path.exists(folder + "/states/auto-%d.%s" % (n, e)) for n in (1, 2, 3) for e in ("state", "thumb")) and not os.path.exists(folder + "/states/auto-4.state"), "autosaves")
+    need(setting(folder, "stopped") == "on" and len(open(folder + "/umihara.times").read().split("\n")) == 5, "the best times: " + repr(open(folder + "/umihara.times").read()))
+    kept = data(folder + "/states/stopped.state")
+    offer = {"UMI_NEW": ""}
+    text = run(folder, Script(30).do("quit"), env=offer)
+    need("Welcome back" in text and setting(folder, "stopped") == "on", "closed at the question, it should ask again")
+    text2 = run(folder, Script(30).do("shot=%s/welcome.png" % SHOTS).key("Return", gap=0).at(2).do("memory", "field").at(60).do("field", "quit"), env=offer)
+    need("Welcome back" in text2 and where(text2)[0]["field"] == w[-1]["field"] and (where(text2)[1]["frame"] - where(text2)[0]["frame"] & 0xFFFF) in range(40, 70), "it does not go on: " + text2[-600:])
+    text = run(folder, Script(30).key("Down", "Return").at(300).do("memory", "quit"), env=offer)
+    need("Welcome back" in text and "Loaded" not in text and setting(folder, "stopped") == "off", "starting from the title")
+    need(os.path.exists(folder + "/states/stopped.state") and not os.path.exists(folder + "/states/before-load.state"), "the other game should still be there")
+    text = run(folder, Script(60).do("memory", "quit"), env=offer)
+    need("Welcome" not in text, "it offers the same game twice")
+    s = Script(200).key("Escape", "Down", "Down", "Return").key("Down", "Down", "Right").do("shot=%s/autosaves.png" % SHOTS).key("Return").at(5).do("field", "quit")
+    got = where(run(folder, s))
+    # the field it was closed in was still at its introduction
+    need(got and got[0]["field"] == w[-2]["field"] and got[0]["frame"] < 20, "loading the latest autosave: %s" % got)
+    open(folder + "/umihara.ini", "a").close()
+    text = ini(folder).replace("autosave = on", "autosave = off")
+    open(folder + "/umihara.ini", "w").write(text)
+    run(folder, Script(300).key("Return").at(700).do("quit"))
+    need(setting(folder, "stopped") == "off", "switched off, it saves all the same")
+
+
+def styles():
+    """Original locks what it should and nothing else, the player's values come back; the game's memory is the same in both"""
+    folder = fresh("styles")
+    play = Script(300).key("Return").at(700).do("key+Right").at(60).do("key-Right", "key+X").at(40).do("key-X").at(60).do("memory")
+    enhanced = run(folder, play.do("shot=%s/style_enhanced.png" % SHOTS).do("quit"))
+    path = folder + "/umihara.ini"
+    text = open(path).read().replace("play_style = enhanced", "play_style = original").replace("interpolation = original", "interpolation = cubic")
+    open(path, "w").write(text)
+    play = Script(300).key("Return").at(700).do("key+Right").at(60).do("key-Right", "key+X").at(40).do("key-X").at(60).do("memory")
+    s = play.do("shot=%s/style_original.png" % SHOTS).key("F2").do("key+R").at(20).do("key-R").do("memory", "key+Tab").at(5).do("field", "key-Tab").do("poke=43C:3C").at(70).do("field")
+    s.key("Escape").key(*["Down"] * 3).key("Return").do("shot=%s/original_video.png" % SHOTS).key("Down", "Down", "Down", "Down", "Right", "Escape").key("Down", "Down", "Down", "Return").do("shot=%s/original_game.png" % SHOTS)
+    original = run(folder, s.key("Right").key("Escape", "Escape").at(5).do("memory", "quit"))
+    m, n = memory(enhanced), memory(original)
+    need(m[0] == n[0], "the two styles do not play the same: %s, %s" % (m[0], n[0]))
+    need("Retry belongs" in original and n[1][1] > n[0][1] + 15, "retry or rewind works in the Original style")
+    need(all(x["speed"] == 0 for x in where(original)), "it goes fast in the Original style")
+    views = re.findall(r"view (\d+)", original)
+    need(views == ["256", "256", "342"], "view widths: %s" % views)
+    need([setting(folder, k) for k in ("play_style", "view", "sprite_limit", "interpolation")] == ["enhanced", "16:9", "off", "cubic"], "the player's own settings are lost: " + ini(folder)[:900])
 
 
 def rewind_and_speed():
@@ -594,13 +740,15 @@ def rate_of(text):
 
 
 def displays():
-    """displays of 60 and 59.94 Hz set the pace, 50, 75 and 144 Hz do not; the sound stays whole"""
+    """displays of 60 and 59.94 Hz and their multiples set the pace, 50, 75 and 144 Hz do not; the sound stays whole"""
     def measure(hz):
         text = run(fresh("display%d" % (hz * 100)), Script(120).do("memory").at(900).do("memory", "quit"), real_time=True, env={"UMI_DISPLAY": str(hz), "UMI_SOUND_CLOCK": "0"})
-        (rate, lost), want = rate_of(text), hz if 59 < hz < 61 else 60.0988
+        times = round(hz / 60) if hz % 60 < 0.2 or hz % 60 > 59.8 else 0
+        (rate, lost), want = rate_of(text), hz / times if times else 60.0988
+        need(("follow %d" % bool(times)) in text, "%s Hz: %s" % (hz, re.findall("display: .*", text)))
         need(abs(rate - want) < 0.3, "%.3f pictures a second on a display of %s Hz" % (rate, hz))
         return "%s Hz: %.2f/s%s" % (hz, rate, lost)
-    with ThreadPoolExecutor(3) as pool: return "; ".join(pool.map(measure, (50, 59.94, 60, 75, 144)))
+    with ThreadPoolExecutor(3) as pool: return "; ".join(pool.map(measure, (50, 59.94, 60, 75, 120, 144, 240)))
 
 
 def pauses():
@@ -621,17 +769,17 @@ def pauses():
 def pictures():
     """all ways of scaling, both pixel shapes, all view widths; F12 is a PNG of the console's pixels"""
     folder = fresh("pictures")
-    s = Script(300).play().key("F12").do("size=1000x700").key("Escape").key("Down", "Down", "Down", "Return").key("Down", "Down")
-    for n in ("integer", "smooth", "scanlines", "crt", "sharp"): s.key("Right").key("Escape", "Escape").at(3).do("shot=%s/scale_%s.png" % (SHOTS, n)).key("Escape", "Down", "Down", "Down", "Return")
-    s.key("Down").key("Right").key("Escape", "Escape").at(3).do("shot=%s/square.png" % SHOTS).key("Escape", "Down", "Down", "Down", "Return").key("Right", "Down")
-    for n in ("16_10", "16_9", "fit", "original"): s.key("Right").key("Escape", "Escape").at(6).do("shot=%s/view_%s.png" % (SHOTS, n), "memory").key("Escape", "Down", "Down", "Down", "Return")
+    s = Script(300).play().key("F12").do("size=1000x700").key("Escape").key(*["Down"] * 4, "Return").key("Down", "Down")
+    for n in ("integer", "smooth", "scanlines", "crt", "sharp"): s.key("Right").key("Escape", "Escape").at(3).do("shot=%s/scale_%s.png" % (SHOTS, n)).key("Escape", *["Down"] * 4, "Return")
+    s.key("Down").key("Right").key("Escape", "Escape").at(3).do("shot=%s/square.png" % SHOTS).key("Escape", *["Down"] * 4, "Return").key("Right", "Down")
+    for n in ("fit", "original", "16_10", "16_9"): s.key("Right").key("Escape", "Escape").at(6).do("shot=%s/view_%s.png" % (SHOTS, n), "memory").key("Escape", *["Down"] * 4, "Return")
     text = run(folder, s.key("Escape", "Escape").at(5).do("quit"))
     w, h, rows = png(folder + "/screenshots/umihara-0001.png")
-    need((w, h) == (256, 224) and colours((w, h, rows)) > 8, "screenshot %dx%d" % (w, h))
+    need((w, h) == (342, 224) and colours((w, h, rows)) > 8, "screenshot %dx%d" % (w, h))
     different = {zlib.crc32(b"".join(png("%s/scale_%s.png" % (SHOTS, n))[2])) for n in ("integer", "smooth", "scanlines", "crt", "sharp")}
     need(len(different) == 5, "some ways of scaling look the same")
     views = [int(v) for v in re.findall(r"view (\d+)", text)]
-    need(views[:2] == [308, 342] and views[2] >= 256 and views[3] == 256, "view widths %s" % views)
+    need(views[0] >= 256 and views[1:] == [256, 308, 342], "view widths %s" % views)
 
 
 def battery():
@@ -647,7 +795,7 @@ def battery():
     need("damaged" in text and open(folder + "/umihara.srm.bak", "rb").read() == data, "a short file")
     folder = fresh("battery_new")                     # the game's own replay menu prepares the memory: it must reach the disk by itself
     s = Script(310).key("Return").at(700).key("Return").at(30).key("Backspace").at(150).do("focus-").at(10)
-    run(folder, s.do("key+F9"), kill_after=15)
+    run(folder, s.key("F9", "Down", "Return"), kill_after=15)
     need(os.path.getsize(folder + "/umihara.srm") == 0x800, "the battery memory was not written while playing")
 
 
@@ -695,9 +843,9 @@ def timing():
 
 
 def groups():
-    return {"start": [first_start, first_start_quit, rom_beside_program, not_writable, ini_by_hand, ini_damaged, menu_mouse, menu_pad, two_pads, bindings, fullscreen],
+    return {"start": [first_start, first_start_quit, rom_beside_program, not_writable, ini_by_hand, ini_older, ini_damaged, menu_mouse, menu_pad, two_pads, bindings, fullscreen],
             "pages": [pages_small, pages_normal, pages_wide, pages_large, pages_fullscreen, pictures],
-            "play": [states, rewind_and_speed, stick, pauses, battery, sound_lost, export],
+            "play": [states, keeps_line, keeps_line_2, retry, comes_back, styles, quick_hands, rewind_and_speed, stick, pauses, battery, sound_lost, export],
             "safety": [killed, disk_full, older_recordings, stuck],
             "any_time": [killed_any_time],
             "rumble": [rumble],

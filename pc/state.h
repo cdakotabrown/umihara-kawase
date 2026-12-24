@@ -26,6 +26,7 @@ enum { STATE_REWIND_BYTES = 48 << 20, STATE_REWIND_FRAMES = 5 * 60 * 60 };
 u8 *state_pack(size_t *size, char *err, size_t n);
 bool state_unpack(const u8 *data, size_t size, char *err, size_t n);
 
+ResumePoint state_here(void);             /* the place in the game's task where it waits now; RESUME_NONE: none of those */
 const char *state_moment(void);           /* for tests: where the task is, "stage" or "120 frames after pause" */
 
 /* ---- between host.c and state.c ---------------------------------------------------------------------------- */

@@ -13,8 +13,8 @@ Start the program and drop the ROM on its window. Arrows walk and aim, Z jumps, 
 A controller works at once. The rest is in [docs/playing.md](docs/playing.md): all keys, your files, settings, the command line, and what to do when
 something is wrong.
 
-What the program adds to the original, all of it optional: a wider picture (16:10, 16:9 or the window's shape), saved states, rewind, fast forward,
-screenshots, keys and buttons of your choice, and exporting the game's graphics, maps and sounds to ordinary files, which can be edited and
+There are two play styles. **Enhanced**, the normal one, has a wide picture, retry, rewind, shorter waits, steady water and less delay after a button; **Original**
+is as on the console. The game's logic is the same in both ([docs/ENHANCED.md](docs/ENHANCED.md)). In both: saving by itself, saved states, screenshots, keys and buttons of your choice, and exporting the game's graphics, maps and sounds to ordinary files, which can be edited and
 packed again ([docs/assets.md](docs/assets.md)).
 
 ## Building

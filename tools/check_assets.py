@@ -210,7 +210,7 @@ def do_alone(a):
             p = subprocess.run(hide('exec "$@"', args) if hidden else args, capture_output=True, text=True, errors="replace", timeout=timeout, env=env, cwd=away)
             return p.returncode, p.stdout, p.stderr
         os.mkdir(away + "/home")
-        window = {"SDL_VIDEODRIVER": "offscreen", "SDL_AUDIODRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "UMI_LOG": "1", "UMI_FAST": "1",
+        window = {"SDL_VIDEODRIVER": "offscreen", "SDL_AUDIODRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "UMI_LOG": "1", "UMI_FAST": "1", "UMI_NEW": "1",
                   "UMI_ACTIONS": "400:key=Return,460:key=Return,1000:key+Right,1200:key-Right,1500:memory,1510:quit"}
         code, first, err = play(["./umihara", "my game.smc"], window)
         check(code == 0 and "Ready. The ROM is not needed" in first and open(away + "/umihara.pak", "rb").read() == open(PAK, "rb").read(),
@@ -419,6 +419,12 @@ def folder_jobs(quick):
     def wrong_wav(p): open(p, "wb").write(b"RIFF" + bytes(100))
     def cut(p): open(p, "r+b").truncate(300)
     def missing(p): os.remove(p)
+    def larger(p):                                    # the same picture with as many empty rows again
+        def change(rows, chunks):
+            head = dict(chunks)[b"IHDR"]
+            rows.extend([bytearray(len(rows[0])) for _ in range(len(rows))])
+            return [(t, head[:4] + struct.pack(">I", len(rows)) + head[8:] if t == b"IHDR" else b) for t, b in chunks]
+        png_edit(p, change)
     game = ("wram", "vram", "cgram", "oam", "sram", "picture")
     few = [round_trip, copier_header,
            edited("graphics/girl.png", paint, shows=("vram", "picture"), same=("wram", "oam", "cgram", "sound", "sram")),
@@ -426,7 +432,8 @@ def folder_jobs(quick):
            edited("sound/sample08.wav", louder, "song:1:1", 1000, shows=("sound",), same=game),
            refused("stages/00.tmj", layer("terrain", lambda t: t.__setitem__(slice(4096), [0] * 4096)), "place where the girl starts"),
            refused("fixed.json", js(lambda d: d["maths/far_angles"][9].__setitem__(1, d["maths/far_angles"][9][1] ^ 1)), "cannot be edited"),
-           refused("graphics/girl.png", cut), refused("sound/sample08.wav", wrong_wav)]
+           refused("graphics/girl.png", cut), refused("graphics/girl.png", larger, "keep their size"), refused("themes/theme0.png", larger, "keep their size"),
+           refused("sprites/goldfish.png", larger, "keep their size"), refused("sound/sample08.wav", wrong_wav)]
     if quick: return few
     return few + [
         saved_as_rgb,

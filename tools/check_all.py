@@ -117,6 +117,7 @@ def jobs():
         found += [assets("%s %d/%d" % (part, i, parts), part, "--part", "%d/%d" % (i, parts)) for i in range(1, parts + 1)]
     if args.long: found.append(assets("what no run read", "coverage", after=tuple(j.name for j in found if j.name.startswith(("assets: runs", "assets: folder")))))
 
+    found.append(Job("early picture", py("tools/check_early.py", "--exe", EXE, "--jobs", 3), width=3))
     video = lambda name, *more: Job("video: " + name, py(V, "--no-build", "--jobs", 1, *more), after=("video: build",))
     found.append(Job("video: build", py(V, "--build-only", "--jobs", 3), width=3))
     if not args.long:

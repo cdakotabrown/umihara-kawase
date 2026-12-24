@@ -18,7 +18,7 @@ enum { SCREEN = 256, STAGE_W = 512, LINES = VIEW_HEIGHT };
 _Static_assert(VIEW_REACH >= VIEW_MAX - SCREEN, "sprites would be missing at the sides");
 
 int view_width = SCREEN;
-bool video_sprite_limit, video_hud_edges = true;
+bool video_sprite_limit, video_hud_edges = true, video_stretch_backdrop, video_half_waves;
 u32 *ppu_fb;
 int ppu_mosaic_counter;                               /* host.c expects these; no mosaic here */
 void ppu_mosaic_write(uint8_t v) { (void)v; }
@@ -241,14 +241,22 @@ static bool line_sprites(Line *to, int y) {
 
 static int kind;                                      /* of this picture: enum ViewKind */
 
-/* BG2, the backdrop: 256 pixels wide, standing still. Its mirror image goes on at the sides. */
+/* BG2, the backdrop: 256 pixels wide, standing still. In a wide view it is stretched, or its mirror image goes on at the sides (always so
+ * outside the fields: the title's wallpaper would be distorted). */
 static void draw_backdrop(Line *to, const Layer *l, int my) {
     int middle = (view_width - SCREEN) / 2;
-    draw_layer(to, l, snes.hofs[1], my, middle, middle + SCREEN);
-    if (!middle) return;
+    if (!middle) { draw_layer(to, l, snes.hofs[1], my, 0, SCREEN); return; }
     static Line picture;
     memset(picture.rank, 0, sizeof picture.rank);
     draw_layer(&picture, l, snes.hofs[1], my, 0, SCREEN);
+    if (video_stretch_backdrop && (kind == VIEW_STAGE || kind == VIEW_ENDING)) {
+        for (int x = 0; x < view_width; x++) {
+            int from = SPARE + (2 * x + 1) * SCREEN / (2 * view_width), at = SPARE + x;
+            if (picture.rank[from] > to->rank[at]) { to->colour[at] = picture.colour[from]; to->rank[at] = picture.rank[from]; }
+        }
+        return;
+    }
+    draw_layer(to, l, snes.hofs[1], my, middle, middle + SCREEN);
     for (int i = 0; i < middle; i++) {
         int from[2] = { SPARE + i, SPARE + SCREEN - 1 - i }, at[2] = { SPARE + middle - 1 - i, SPARE + middle + SCREEN + i };
         for (int side = 0; side < 2; side++)
@@ -260,8 +268,9 @@ static void draw_backdrop(Line *to, const Layer *l, int my) {
 }
 
 /* BG3 in a field: rows of its map have their own places on a wide screen (c/hud.c, hud_text_init) */
+enum { WAVES = 11 };
 static void draw_text(Line *to, const Layer *l, int my) {
-    enum { MAP_IN_PLAY = 0x0400, WAVES = 11, LIVES = 12, SCORE_TIME = 13, HIGH_SCORE = 15 };
+    enum { MAP_IN_PLAY = 0x0400, LIVES = 12, SCORE_TIME = 13, HIGH_SCORE = 15 };
     int middle = (view_width - SCREEN) / 2, mx = snes.hofs[2], row = my >> 3 & 31;
     if ((kind == VIEW_STAGE || kind == VIEW_ENDING) && l->map == MAP_IN_PLAY && middle) {
         if (row == WAVES) { draw_layer(to, l, mx - origin + SCREEN * 4, my, 0, view_width); return; }
@@ -335,6 +344,13 @@ void ppu_draw(int line) {
     draw_screen(&front, any ? &sprites : NULL, R(0x2C), line);
     if (!(R(0x31) & 0x3F)) {
         for (int x = 0; x < view_width; x++) out[x] = palette[front.colour[SPARE + x]];
+        if (video_half_waves && R(0x2C) & 4 && ((line + snes.vofs[2]) >> 3 & 31) == WAVES) {
+            draw_screen(&behind, any ? &sprites : NULL, R(0x2C) & ~4, line);
+            for (int x = 0; x < view_width; x++) {
+                u32 a = out[x], b = palette[behind.colour[SPARE + x]];
+                out[x] = 0xFF000000u | ((a & b & 0xFFFFFF) + ((a ^ b) >> 1 & 0x7F7F7F));
+            }
+        }
         return;
     }
     bool sub = R(0x30) & 2, subtract = R(0x31) & 0x80, half = R(0x31) & 0x40;

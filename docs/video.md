@@ -10,6 +10,8 @@ nothing in `c/` reads it, and the memory after any play is the same at every wid
 | `video_width_for(screen, pixel)` | the width that fills a screen of that shape |
 | `video_sprite_limit` | the console's 32 sprites and 34 tiles per line. Off by default, always on in parity mode, only at width 256 |
 | `video_hud_edges` | wide: status text near the edges (default), or in the middle 256 pixels |
+| `video_stretch_backdrop` | wide fields: the backdrop over the whole width (the Enhanced style), or in the middle with its mirror image beside it |
+| `video_half_waves` | the waves on the water half transparent; `host.c` sets it for steady water |
 | `video_vblank()` | `host.c` calls it before `nmi_handler()`: the sprite list goes with the sprite table being uploaded |
 
 Widths at 224 lines (a 4:3 television stretches the 256 pixels by 7:6):
@@ -47,6 +49,14 @@ stops at the edge while the game's camera goes on to its own limit. Beyond the f
 
 The status text at mid-height is the original's: the ROM's HDMA table puts score and clock on lines 72-79 and the high score on lines
 144-151, and the ROM in Mesen shows them there.
+
+**One frame sooner** (`host_early`, `draw_early` in `host.c`). On the console a frame's work reaches the video memory at the next vblank and is seen in the
+picture after it. In a field it is known what happens between the two: the vblank's uploads, then `water_line_set`. So both are done at once, the picture is
+drawn, and the whole machine is put back. It is the same picture the console shows one frame later; `tools/check_early.py` compares them all, and the
+game's memory and sound with it. Elsewhere (menus, fades, loading) the usual picture is shown. Sound effects therefore come one frame after their picture.
+
+**Steady water** (`host_steady_water`, only together with the above). The console shows the waves in every other frame and dims the water to 8/15 in those and to
+10/15 in the others. Steady: 9/15 and half transparent waves in all of them.
 
 **Sprites off the original screen** are not in the sprite table: the game leaves them out, or parks them, and an x of 9 bits could not
 say where they are. The drawing code (`put_sprite` in `c/metasprites.c`; the girl, line and hook in `c/scene.c`) therefore also tells

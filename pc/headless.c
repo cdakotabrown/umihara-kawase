@@ -24,6 +24,10 @@
  *   --turns                    tell how often the loops watched by host_busy turned, at most in one frame
  *   --waits                    a line WAIT N for each video frame beyond the first after logic frame N: the game waits for the sound
  *   --time                     tell how long states took
+ *   --early                    the Enhanced picture: a field's frame is shown at once (host_early)
+ *   --steady                   and its water does not flicker
+ *   --stretch                  wide pictures: the backdrop over the whole width
+ *   --pictures                 a line for each picture: PICTURE logic-frame where-the-task-is hash
  *   --quiet                    no summary at the end */
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,7 +61,7 @@ static bool has_pad2;
 static struct { unsigned long at, end; u32 addr; u8 value; } pokes[256];
 static int poke_count;
 static unsigned long hash_every;
-static bool tell_waits, tell_turns;
+static bool tell_waits, tell_turns, tell_pictures;
 static unsigned long back_at = -1, back_by, back_play, stuck_at = -1;
 static int stuck_count;
 static uint64_t stress;
@@ -261,6 +265,7 @@ void frontend_frame(void) {
         printf(" %016llx %016llx\n", (unsigned long long)sound, (unsigned long long)y[6]);
         y[0] = 0;
     }
+    if (tell_pictures) printf("PICTURE %lu %s %016llx\n", host_yields, state_here() ? state_moment() : "-", (unsigned long long)hash(picture, pixels * 4));
     static unsigned long last = -1;
     if (tell_waits && host_yields == last) printf("WAIT %lu\n", host_yields);
     last = host_yields;
@@ -308,6 +313,12 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         char *arg = argv[i], *value = i + 1 < argc ? argv[i + 1] : "", *end;
         if (!strcmp(arg, "--quiet")) { quiet = true; continue; }
+        if (!strcmp(arg, "--early")) { host_early = true; continue; }
+        if (!strcmp(arg, "--steady")) { host_steady_water = true; continue; }
+        if (!strcmp(arg, "--pictures")) { tell_pictures = true; continue; }
+#ifdef HAVE_VIDEO
+        if (!strcmp(arg, "--stretch")) { video_stretch_backdrop = true; continue; }
+#endif
         if (!strcmp(arg, "--rewind")) { keep_history = true; continue; }
         if (!strcmp(arg, "--turns")) { tell_turns = true; continue; }
         if (!strcmp(arg, "--waits")) { tell_waits = true; continue; }

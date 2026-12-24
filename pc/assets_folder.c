@@ -94,6 +94,14 @@ static bool tile_read(const Picture *p, const char *path, int x, int y, int colo
     return true;
 }
 
+/* a larger picture would lose what does not fit; a smaller one is reported by tile_read, if anything is missing */
+static bool not_larger(Picture *p, const char *path, int w, int h, char *err, size_t n) {
+    if (p->width <= w && p->height <= h) return true;
+    fail(err, n, "%s has %d x %d pixels, but there is room for %d x %d. Pictures must keep their size.", path, (int)p->width, (int)p->height, w, h);
+    picture_free(p);
+    return false;
+}
+
 typedef struct { int bpp, w, h, across, count; } Layout; /* blocks of w x h tiles, so many side by side */
 static Layout layout_of(const Asset *a) {
     Layout l = { asset_number(a, "bpp", 4), asset_number(a, "w", 1), asset_number(a, "h", 1), asset_number(a, "across", 16), 0 };
@@ -136,6 +144,7 @@ static bool gfx_build(const char *folder, const Theme *themes, const Asset *a, I
     u16 colour[1][16];
     snprintf(path, sizeof path, "%s/%s.png", folder, a->name);
     TRY(png_read(path, &p, err, n));
+    TRY(not_larger(&p, path, l.across * l.w * 8, (l.count + l.across - 1) / l.across * l.h * 8, err, n));
     gfx_palette(m->rom, themes, a, colour[0]);
     bool ok = true;
     for (int i = 0; ok && i < l.count * l.w * l.h; i++) {
@@ -211,6 +220,7 @@ static bool theme_tiles_build(const char *folder, Theme *t, const Usage *u, int 
     Picture p;
     snprintf(path, sizeof path, "%s/themes/theme%d.png", folder, file);
     TRY(png_read(path, &p, err, n));
+    TRY(not_larger(&p, path, 32 * 8, (THEME_TILES + 31) / 32 * 8, err, n));
     bool ok = true;
     for (int i = 0; ok && i < THEME_TILES; i++)
         ok = tile_read(&p, path, i % 32 * 8, i / 32 * 8, ROWS * 16, (const u16 (*)[16])t->colour, ROWS, usual_palette(u, file, i), 4, t->tile[i], err, n);
@@ -676,6 +686,7 @@ static bool sheet_parse(const char *folder, const Asset *a, const JsonFile *f, B
     Picture p;
     snprintf(path, sizeof path, "%s/%s.png", folder, a->name);
     TRY(png_read(path, &p, err, n));
+    TRY(not_larger(&p, path, SHEET_WIDE, sheet_height(&s), err, n));
     bool ok = true;
     for (int i = 0; ok && i < 4 * big + small; i++) {
         int x, y;

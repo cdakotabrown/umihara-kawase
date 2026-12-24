@@ -11,14 +11,14 @@
 #include "assets_files.h"
 #include "state.h"
 
-enum { INK = 0xFFF4F1E8, SOFT = 0xFFA8B6C4, FAINT = 0xFF6F8294, ACCENT = 0xFFFF8A5C, PANEL = 0xF2131F2C, ROW = 0xFF29435A, WELL = 0xFF0C151F, WARN = 0xFFFFD166 };
+enum { INK = 0xFFF4F1E8, SOFT = 0xFFA8B6C4, FAINT = 0xFF8799AA, ACCENT = 0xFFFF8A5C, PANEL = 0xF2131F2C, ROW = 0xFF29435A, WELL = 0xFF0C151F, WARN = 0xFFFFD166 };
 #define U(n) ((n) * ui_unit)
 
 static int page, focus[PAGE_COUNT];
 static bool open;
 static Nav nav;
 static int rows, row_total;                           /* rows that can be chosen: so far, and on this page last time */
-static float left_x, width, cursor_y, view_top, view_bottom, scroll[PAGE_COUNT], focus_top, focus_bottom;
+static float left_x, width, cursor_y, page_begin, view_top, view_bottom, scroll[PAGE_COUNT], focus_top, focus_bottom;
 static const char *help;
 static char focus_name[96];
 static bool keep_focus_visible;
@@ -60,7 +60,7 @@ static bool item(const char *text, const char *about) {
     return r.used;
 }
 static void heading(const char *text) {
-    if (cursor_y > view_top + U(2)) cursor_y += U(10);
+    if (cursor_y > page_begin + U(2)) cursor_y += U(10);
     if (cursor_y + U(24) > view_top) ui_text(left_x + U(18), cursor_y, U(13), width, UI_LEFT, ACCENT, text);
     cursor_y += U(24);
 }
@@ -111,6 +111,14 @@ static void slider(const SettingInfo *s) {
 static void setting(int *value) {
     const SettingInfo *s = setting_find(value);
     char text[64];
+    if (setting_locked(value)) {                      /* shown, so that nobody looks for it, but it cannot be turned */
+        Row r = row(s->title, "The Original play style decides this (Game, Play style). Your own choice comes back with Enhanced.");
+        int is = setting_now(value);
+        if (!r.seen) return;
+        ui_text(r.x + U(18), r.y + U(4), U(17), r.w * 0.54f - U(18), UI_LEFT, FAINT, s->title);
+        ui_text(r.x + r.w * 0.54f + U(22), r.y + U(4), U(17), r.w * 0.46f - U(44), UI_CENTRE, FAINT, s->labels[is]);
+        return;
+    }
     if (!s->names && s->high - s->low > 20) { slider(s); return; }
     if (s->names) snprintf(text, sizeof text, "%s", s->labels[*value]); else snprintf(text, sizeof text, "%d%s", *value, s->unit);
     int turn = choice(s->title, text, true, true, s->help), n = s->high - s->low + 1;
@@ -121,7 +129,7 @@ static void setting(int *value) {
 
 /* ================================================ states ================================================ */
 
-enum { SLOTS = 8, SLOT_UNDO = 7, THUMB_W = 128, THUMB_H = 112 };
+enum { THUMB_W = 128, THUMB_H = 112 };
 typedef struct { bool there; int64_t when; SDL_Texture *picture; } Slot;
 static Slot slots[SLOTS];
 static bool slots_read;
@@ -130,6 +138,8 @@ static const char *slot_name(int n) {
     static char text[24];
     if (n == 0) return "Quick save";
     if (n == SLOT_UNDO) return "Before loading";
+    if (n == SLOT_STOPPED) return "When you quit";
+    if (n >= SLOT_AUTO) { snprintf(text, sizeof text, n == SLOT_AUTO ? "Latest field" : "Field before (%d)", n - SLOT_AUTO); return text; }
     snprintf(text, sizeof text, "Slot %d", n);
     return text;
 }
@@ -137,6 +147,8 @@ static char *slot_path(int n, const char *ending) {
     char name[64];
     if (n == 0) snprintf(name, sizeof name, "states/quick.%s", ending);
     else if (n == SLOT_UNDO) snprintf(name, sizeof name, "states/before-load.%s", ending);
+    else if (n == SLOT_STOPPED) snprintf(name, sizeof name, "states/stopped.%s", ending);
+    else if (n >= SLOT_AUTO) snprintf(name, sizeof name, "states/auto-%d.%s", n - SLOT_AUTO + 1, ending);
     else snprintf(name, sizeof name, "states/slot-%d.%s", n, ending);
     return player_path(name);
 }
@@ -198,15 +210,35 @@ bool state_save_slot(int n) {
     if (ok) say("Saved: %s", slot_name(n)); else say("Not saved. %s", err);
     return ok;
 }
+bool state_slot_used(int n) { return file_exists(slot_path(n, "state")); }
+bool state_autosave(int n) {
+    char err[256] = "", from[1200];
+    if (n == SLOT_AUTO)
+        for (int i = SLOTS - 1; i > SLOT_AUTO; i--)
+            for (int thumb = 0; thumb < 2; thumb++) {
+                const char *ending = thumb ? "thumb" : "state";
+                snprintf(from, sizeof from, "%s", slot_path(i - 1, ending));
+                if (file_exists(from)) file_rename(from, slot_path(i, ending));
+            }
+    return save_to(n, err, sizeof err);
+}
+static bool welcome;                                  /* the first moment after the start: there is no game yet that loading could cost */
 bool state_load_slot(int n) {
     char err[256] = "", path[1200];
     snprintf(path, sizeof path, "%s", slot_path(n, "state"));
     if (!file_exists(path)) { say("%s: nothing saved yet", slot_name(n)); return false; }
-    if (n != SLOT_UNDO) {                             /* F7 instead of F5 must not cost anybody their game */
-        char ignored[256];
-        save_to(SLOT_UNDO, ignored, sizeof ignored);
-    }
+    /* F7 instead of F5 must not cost anybody their game: keep it, but only once the other one is there */
+    char ignored[256];
+    size_t size;
+    u8 *present = n == SLOT_UNDO || welcome ? NULL : state_pack(&size, ignored, sizeof ignored);
     bool ok = state_load(path, err, sizeof err);
+    if (ok && present) {
+        folder_create(player_path("states"));
+        if (player_write(slot_path(SLOT_UNDO, "state"), present, size)) thumb_write(SLOT_UNDO);       /* the picture is still that of before */
+        slots_read = false;
+    }
+    free(present);
+    if (ok) window_state_loaded();
     if (ok) say("Loaded: %s", slot_name(n)); else say("Not loaded. %s", err);
     return ok;
 }
@@ -214,19 +246,24 @@ bool state_load_slot(int n) {
 /* ================================================ a question ================================================ */
 
 enum { ASK_RESET, ASK_QUIT, ASK_REPLACE, ASK_DELETE, ASK_KEYS };
-static int question, question_slot, asked_from;
+static int question, question_slot, asked_from;       /* asked_from: a page, -1 = the game */
 static void ask(int what, int slot) { question = what; question_slot = slot; asked_from = page; focus[PAGE_ASK] = 0; go(PAGE_ASK); }
+
+static void answered(void) { if (asked_from == -1) open = false; else go(asked_from); }
 
 /* ================================================ pages ================================================ */
 
+static int sound_test_from;
+static int controls_player, controls_pad;             /* which list is shown */
 static void page_main(void) {
     if (item("Resume", "Back to the game.")) open = false;
     if (item("Save state", "Keep this very moment, to come back to it at any time.")) go(PAGE_SAVE);
     if (item("Load state", "Go back to a moment you kept.")) go(PAGE_LOAD);
+    if (enhanced_can_retry() && item("Retry this field", "Back to where this attempt began. It costs no life and no time.")) { enhanced_retry(); open = false; }
     if (item("Video", "Window, scaling, view width.")) go(PAGE_VIDEO);
     if (item("Sound", "Volumes and sound quality.")) go(PAGE_SOUND);
-    if (item("Controls", "Keys and controller buttons for two players.")) go(PAGE_CONTROLS);
-    if (item("Game", "Rewind, fast forward, pausing.")) go(PAGE_GAME);
+    if (item("Controls", "Keys and controller buttons for two players.")) { controls_pad = input_last_was_pad(); go(PAGE_CONTROLS); }
+    if (item("Game", "Play style, saving, waits, rewind.")) go(PAGE_GAME);
     if (item("Extras", "Sound test, exporting pictures and sounds, your files.")) go(PAGE_EXTRAS);
     if (item("Help", "How to play, and the most useful keys.")) go(PAGE_HELP);
     if (item("Reset", "Start over from the title, like the console's Reset button.")) ask(ASK_RESET, 0);
@@ -237,7 +274,7 @@ static void page_slots(bool saving) {
     int columns = width < U(400) ? 2 : width < U(520) ? 3 : 4;
     float gap = U(10), w = (width - gap * (columns - 1)) / columns, picture = w * 3 / 4, h = picture + U(44), top = cursor_y;
     slots_look();
-    int shown = saving ? SLOT_UNDO : SLOTS;
+    int shown = saving ? SLOT_UNDO : SLOTS;           /* those that come by themselves cannot be written to */
     int *f = &focus[page];
     bool moved = nav.left || nav.right || nav.up || nav.down;
     if (nav.left) *f = (*f + shown - 1) % shown;
@@ -290,7 +327,8 @@ static void page_video(void) {
     setting(&settings.scaling);
     setting(&settings.square_pixels);
     setting(&settings.view);
-    if (settings.view != VIEW_ORIGINAL) setting(&settings.hud_edges);
+    if (setting_now(&settings.view) != VIEW_ORIGINAL) setting(&settings.hud_edges);
+    setting(&settings.steady_water);
     setting(&settings.sprite_limit);
     setting(&settings.vsync);
 }
@@ -300,11 +338,15 @@ static void page_sound(void) {
     setting(&settings.effects);
     setting(&settings.interpolation);
     setting(&settings.latency);
-    if (item("Sound test", "Listen to the music and the effects.")) go(PAGE_SOUND_TEST);
+    if (item("Sound test", "Listen to the music and the effects.")) { sound_test_from = PAGE_SOUND; go(PAGE_SOUND_TEST); }
 }
 static void page_game(void) {
+    setting(&settings.play_style);
+    setting(&settings.autosave);
+    setting(&settings.skip_waits);
+    setting(&settings.timer);
     setting(&settings.rewind);
-    setting(&settings.fast_speed);
+    if (style_enhanced()) setting(&settings.fast_speed);
     setting(&settings.pause_unfocused);
     setting(&settings.rumble);
     heading("LANGUAGE");
@@ -312,7 +354,6 @@ static void page_game(void) {
 }
 
 /* ---- controls ---- */
-static int controls_player, controls_pad;             /* which list is shown */
 static int waiting_action = -1;                       /* a key is being caught for this action */
 static char *binding_text(int player, bool pad, int action) {
     static char text[160];
@@ -334,7 +375,7 @@ static void bind(int player, bool pad, int action, int code) {
                 int *list = pad ? settings.pad[p][a] : settings.key[p][a], n = 0;
                 if (p == player && a == action) continue;
                 for (int i = 0; i < max; i++) if (list[i] != code) list[n++] = list[i];
-                if (n < max) say("This was \"%s\"%s", action_info[a].title, p != player ? " of the other player" : "");
+                if (n < max) say("%s\"%s\" no longer has this %s", p != player ? "The other player's " : "", action_info[a].title, pad ? "button" : "key");
                 while (n < max) list[n++] = 0;
             }
         }
@@ -367,7 +408,7 @@ static void page_controls(void) {
         label(&r, action_info[a].title, 0.5f);
         if (r.seen) ui_text(r.x + r.w * 0.5f, r.y + U(4), U(17), r.w * 0.5f - U(12), UI_RIGHT, waits ? WARN : r.hot ? 0xFFFFFFFF : SOFT,
                             waits ? controls_pad ? "Press a button..." : "Press a key..." : binding_text(controls_player, controls_pad, a));
-        if (waits) help = controls_pad ? "Press the button for it on the controller. Esc: leave it as it is." : "Press the key for it. Esc: leave it as it is. Delete: none.";
+        if (waits) help = controls_pad ? "Press the button for it on the controller. Wait 8 seconds, or press Esc: it stays as it is." : "Press the key for it. Esc: leave it as it is. Delete: none.";
         if (waiting_action >= 0) continue;
         if (r.hot && nav.del) bind(controls_player, controls_pad, a, 0);
         if (r.used) { waiting_action = a; input_capture(controls_pad, controls_player); }
@@ -409,7 +450,7 @@ static void sound_test_leave(void) { if (test_open) { window_sound_stop(); sound
 static char export_text[1800];
 static int export_step;
 static void page_extras(void) {
-    if (item("Sound test", "Listen to the music and the effects.")) go(PAGE_SOUND_TEST);
+    if (item("Sound test", "Listen to the music and the effects.")) { sound_test_from = PAGE_EXTRAS; go(PAGE_SOUND_TEST); }
     if (item("Export pictures and sounds", "Writes the game's graphics, maps and sounds as ordinary files into a folder \"export\" among your files.")) {
         export_step = 1;
         strcpy(export_text, "Writing...");
@@ -456,6 +497,8 @@ static void page_help(void) {
     help_line("Walk, aim", walk);
     help_action("Jump", ACT_B);
     help_action("Cast, let go of the line", ACT_Y);
+    help_action("Look to the left", ACT_L);
+    help_action("Look to the right", ACT_R);
     help_action("Pause", ACT_START);
     help_action("Keep a recording (paused)", ACT_SELECT);
     heading("THE PROGRAM");
@@ -463,13 +506,33 @@ static void page_help(void) {
     if (input_pad_name(0)) help_line("", "or hold Select and Start");
     help_action("Quick save", ACT_QUICK_SAVE);
     help_action("Quick load", ACT_QUICK_LOAD);
-    help_action("Rewind", ACT_REWIND);
-    help_action("Fast forward", ACT_FAST);
+    if (style_enhanced()) {
+        help_action("Retry this field", ACT_RETRY);
+        help_action("Rewind", ACT_REWIND);
+        help_action("Fast forward", ACT_FAST);
+    }
     help_action("Freeze", ACT_PAUSE);
     help_action("Next frame, when frozen", ACT_ADVANCE);
     help_action("Screenshot", ACT_SCREENSHOT);
     help_action("Fullscreen", ACT_FULLSCREEN);
     help_action("Reset", ACT_RESET);
+}
+static void page_welcome(void) {
+    float high = U(150), wide = high * THUMB_W / THUMB_H;
+    slots_look();
+    Slot *s = &slots[SLOT_STOPPED];
+    char text[120], when[48] = "";
+    time_t t = s->when;
+    strftime(when, sizeof when, "%Y-%m-%d  %H:%M", localtime(&t));
+    snprintf(text, sizeof text, "You stopped in the middle of a game (%s). Go on from there?", when);
+    note(text, INK);
+    cursor_y += U(4);
+    if (s->picture) {
+        SDL_RenderCopy(renderer, s->picture, NULL, &(SDL_Rect){ lround(left_x + (width - wide) / 2), lround(cursor_y), lround(wide), lround(high) });
+        cursor_y += high + U(10);
+    }
+    if (item("Go on", "Right where you were.")) { state_load_slot(SLOT_STOPPED); open = false; }
+    if (item("Start from the title", "The other game stays under Load state, until you stop in the middle of a game again.")) open = false;
 }
 static void page_about(void) {
     if (item("Back", "")) { go(PAGE_EXTRAS); return; }
@@ -488,7 +551,7 @@ static void page_ask(void) {
     static const char *const yes[] = { "Reset", "Quit", "Replace", "Remove", "Back to normal" };
     note(text[question], INK);
     cursor_y += U(10);
-    if (item("No, go back", "")) { go(asked_from); return; }
+    if (item("No, go back", "")) { answered(); return; }
     if (!item(yes[question], "")) return;
     int slot = question_slot;
     switch (question) {
@@ -498,7 +561,7 @@ static void page_ask(void) {
     case ASK_DELETE: file_remove(slot_path(slot, "state")); file_remove(slot_path(slot, "thumb")); slots_read = false; break;
     case ASK_KEYS: bindings_defaults(controls_player); window_setting_changed(NULL); break;
     }
-    go(asked_from);
+    answered();
 }
 
 /* ================================================ the frame around a page ================================================ */
@@ -507,7 +570,7 @@ static const struct { const char *title; int back; } page_info[PAGE_COUNT] = {
     [PAGE_MAIN] = { "Umihara Kawase", -1 }, [PAGE_SAVE] = { "Save state", PAGE_MAIN }, [PAGE_LOAD] = { "Load state", PAGE_MAIN },
     [PAGE_VIDEO] = { "Video", PAGE_MAIN }, [PAGE_SOUND] = { "Sound", PAGE_MAIN }, [PAGE_CONTROLS] = { "Controls", PAGE_MAIN },
     [PAGE_GAME] = { "Game", PAGE_MAIN }, [PAGE_SOUND_TEST] = { "Sound test", PAGE_EXTRAS }, [PAGE_EXTRAS] = { "Extras", PAGE_MAIN },
-    [PAGE_HELP] = { "Help", PAGE_MAIN }, [PAGE_ABOUT] = { "About", PAGE_EXTRAS }, [PAGE_ASK] = { "One moment", -2 },
+    [PAGE_HELP] = { "Help", PAGE_MAIN }, [PAGE_ABOUT] = { "About", PAGE_EXTRAS }, [PAGE_ASK] = { "One moment", -2 }, [PAGE_WELCOME] = { "Welcome back", -1 },
 };
 static void hints(float x, float y, float w) {
     char text[200];
@@ -536,7 +599,7 @@ static void for_device(char *to, size_t n, const char *from) {
 static void one_picture(void) {
     static void (*const draw[PAGE_COUNT])(void) = {
         [PAGE_MAIN] = page_main, [PAGE_VIDEO] = page_video, [PAGE_SOUND] = page_sound, [PAGE_CONTROLS] = page_controls, [PAGE_GAME] = page_game,
-        [PAGE_SOUND_TEST] = page_sound_test, [PAGE_EXTRAS] = page_extras, [PAGE_HELP] = page_help, [PAGE_ABOUT] = page_about, [PAGE_ASK] = page_ask,
+        [PAGE_SOUND_TEST] = page_sound_test, [PAGE_EXTRAS] = page_extras, [PAGE_HELP] = page_help, [PAGE_ABOUT] = page_about, [PAGE_ASK] = page_ask, [PAGE_WELCOME] = page_welcome,
     };
     int now = page;
     bool slots_page = page == PAGE_SAVE || page == PAGE_LOAD;
@@ -562,13 +625,19 @@ static void one_picture(void) {
     if (waiting_action < 0 && (nav.back || mouse_back)) {
         int to = page_info[page].back;
         if (page == PAGE_HELP && asked_from == -1) to = -1;
-        if (page == PAGE_ABOUT || page == PAGE_SOUND_TEST) to = PAGE_EXTRAS;
+        if (page == PAGE_SOUND_TEST) to = sound_test_from;
+        if (to == -2) to = asked_from;
         mouse_back = false;
         if (to == -1) { open = false; return; }
-        go(to == -2 ? asked_from : to);
+        go(to);
         now = page;
         slots_page = page == PAGE_SAVE || page == PAGE_LOAD;
         return;                                       /* drawn anew next time; this picture shows the empty frame for no longer than that */
+    }
+
+    if (nav.help && waiting_action < 0 && page != PAGE_ASK && page != PAGE_WELCOME) {
+        if (page == PAGE_HELP) open = false; else go(PAGE_HELP);
+        return;
     }
 
     help = ""; *focus_name = 0;
@@ -576,7 +645,7 @@ static void one_picture(void) {
     cursor_y = view_top - scroll[page];
     SDL_Rect clip = { lround(x), lround(view_top), lround(w), lround(view_bottom - view_top) };
     SDL_RenderSetClipRect(renderer, &clip);
-    float start = cursor_y;
+    float start = page_begin = cursor_y;
     if (slots_page) page_slots(page == PAGE_SAVE); else draw[page]();
     SDL_RenderSetClipRect(renderer, NULL);
 
@@ -599,6 +668,11 @@ static void one_picture(void) {
         }
         window_test_note(page_info[page].title, focus_name);
     }
+    const char *told = window_message();
+    if (*told && ui_text_width(U(14), told) > w - U(56)) {       /* too long for the last line: it gets the room of the help too */
+        ui_paragraph(x + U(28), view_bottom + U(5), U(13), w - U(56), WARN, told);
+        return;
+    }
     char about[300];
     for_device(about, sizeof about, help);
     help = about;
@@ -610,7 +684,10 @@ static void one_picture(void) {
 void menu_run(int first) {
     open = true;
     page = first;
-    asked_from = first == PAGE_HELP ? -1 : PAGE_MAIN;
+    asked_from = first == PAGE_HELP || first == PAGE_ASK ? -1 : PAGE_MAIN;
+    welcome = first == PAGE_WELCOME;
+    question = ASK_RESET;
+    focus[PAGE_ASK] = 0;
     focus[PAGE_MAIN] = 0;
     memset(scroll, 0, sizeof scroll);
     slots_read = false;
@@ -619,7 +696,7 @@ void menu_run(int first) {
     *export_text = 0;
     export_step = 0;
     input_nav_mode = true;
-    input_release_all();
+    input_menu_begins();
     input_nav_clear();
     memset(&nav, 0, sizeof nav);
     mouse_clicked = mouse_back = mouse_moved = mouse_down = false;
@@ -639,8 +716,9 @@ void menu_run(int first) {
     sound_test_leave();
     if (waiting_action >= 0) waiting_action = -1;
     slots_forget();
+    welcome = false;
     input_nav_mode = false;
-    input_release_all();
+    input_menu_ends();
     window_test_note("closed", "");
 }
 
@@ -658,16 +736,19 @@ bool menu_start_screen(char *path, size_t n, const char *trouble) {
         window_draw_game();
         ui_fill(0, 0, ui_w, ui_h, 0xFF132433);
         float w = fminf(U(560), ui_w - U(32)), x = (ui_w - w) / 2, y = fmaxf(U(10), ui_h / 2 - U(225));
-        ui_text(x, y, U(52), w, UI_CENTRE, ACCENT, "海腹川背");
-        ui_text(x, y + U(74), U(24), w, UI_CENTRE, 0xFFFFFFFF, "Umihara Kawase");
-        y += U(124);
+        const char *text = *remark ? remark : trouble;
+        if (*text && y + U(124 + 134 + 50) + ui_paragraph(0, 0, U(15), w - U(16), 0, text) > ui_h) y = U(6);     /* a small window: rather the buttons than the title */
+        else {
+            ui_text(x, y, U(52), w, UI_CENTRE, ACCENT, "海腹川背");
+            ui_text(x, y + U(74), U(24), w, UI_CENTRE, 0xFFFFFFFF, "Umihara Kawase");
+            y += U(124);
+        }
         ui_round(x, y, w, U(118), U(14), 0xFF3B566E);
         ui_round(x + U(2), y + U(2), w - U(4), U(114), U(12), 0xFF1A3144);
         ui_text(x, y + U(18), U(20), w, UI_CENTRE, INK, "Drop your Umihara Kawase (Japan)");
         ui_text(x, y + U(46), U(20), w, UI_CENTRE, INK, "ROM on this window");
         ui_text(x, y + U(82), U(14), w, UI_CENTRE, SOFT, "a .sfc or .smc file of 1 MiB, needed only this once");
         y += U(134);
-        const char *text = *remark ? remark : trouble;
         if (*text) y += ui_paragraph(x + U(8), y, U(15), w - U(16), WARN, text) + U(10);
 
         Nav k = input_nav();

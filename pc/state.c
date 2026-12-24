@@ -362,6 +362,8 @@ void state_settle(void) {
     stale = going_back = false;
 }
 
+ResumePoint state_here(void) { return now.here; }
+
 const char *state_moment(void) {
     static const char *const name[RESUME_POINTS] = { "?", "power on", "title", "stage", "pause", "ending" };
     static char text[64];

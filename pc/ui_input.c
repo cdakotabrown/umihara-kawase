@@ -9,6 +9,8 @@
 enum { INPUTS = PAD_AXIS(SDL_CONTROLLER_AXIS_MAX, 0) };
 static SDL_GameController *pads[PLAYERS];
 static bool blocked[PLAYERS][INPUTS];                 /* counts for nothing until it is let go */
+static bool pad_tapped[PLAYERS][INPUTS];              /* like `tapped`: pressed since the game last looked, perhaps let go already */
+static bool kept[PLAYERS][INPUTS];                    /* held since before the menu opened: still held when it closes */
 static bool down[SDL_NUM_SCANCODES], tapped[SDL_NUM_SCANCODES];       /* tapped: also a press shorter than a frame counts */
 static bool pressed[ACT_COUNT], was_held[ACT_COUNT];
 static int chord_frames;
@@ -49,7 +51,7 @@ void input_rumble(int strength, int ms) {
 }
 static bool pad_raw(int p, int input) {
     if (!pads[p] || !input) return false;
-    if (input < PAD_AXIS(0, 0)) return SDL_GameControllerGetButton(pads[p], input - 1);
+    if (input < PAD_AXIS(0, 0)) return SDL_GameControllerGetButton(pads[p], input - 1) || pad_tapped[p][input];
     int v = SDL_GameControllerGetAxis(pads[p], (input - 100) / 2);
     return (input & 1 ? v : -v) > 16000;
 }
@@ -58,14 +60,22 @@ static bool pad_down(int p, int input) {
     if (!now) blocked[p][input] = false;
     return now && !blocked[p][input];
 }
-/* eight equal directions: straight up must stay straight up even with an unsteady thumb, it lengthens the line */
+/* Eight equal directions. The one it has holds on a little beyond its edges, and into the dead zone: every change of direction makes the
+ * game stop reeling for five frames, so a thumb resting near an edge must not flicker between two of them. */
 static uint16_t stick_bits(int p) {
-    if (!pads[p] || !settings.stick) return 0;
+    enum { EDGE = 8, LEAVE = 5 };                     /* degrees; percent */
+    static int last[PLAYERS] = { -1, -1 };
+    if (!pads[p] || !settings.stick) { last[p] = -1; return 0; }
     double x = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTX) / 32767.0;
     double y = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTY) / 32767.0;
-    if (hypot(x, y) * 100 < settings.dead_zone) return 0;
+    if (hypot(x, y) * 100 < settings.dead_zone - (last[p] < 0 ? 0 : LEAVE)) { last[p] = -1; return 0; }
+    double eighths = atan2(y, x) / (3.14159265358979 / 4);
+    double off = fabs(eighths - last[p]);             /* the way round the circle of 8, whichever is shorter */
+    if (off > 8) off -= 8;
+    if (off > 4) off = 8 - off;
+    if (last[p] < 0 || off > 0.5 + EDGE / 45.0) last[p] = (int)lround(eighths + 8) & 7;
     static const uint16_t direction[8] = { 0x0100, 0x0500, 0x0400, 0x0600, 0x0200, 0x0A00, 0x0800, 0x0900 };   /* from the right, clockwise */
-    return direction[(int)lround(atan2(y, x) / (3.14159265358979 / 4) + 8) & 7];
+    return direction[last[p]];
 }
 
 /* ---- keys ---- */
@@ -120,18 +130,43 @@ uint16_t input_pad(int player) {
         if ((pad & BOTH) == BOTH) { chord = true; chord_frames++; }
         else if (!(pad & BOTH)) { chord = false; chord_frames = 0; }
         if (chord) pad &= ~BOTH;
-    } else memset(tapped, 0, sizeof tapped);          /* player 2 is always asked after player 1 */
+    } else {                                          /* player 2 is always asked after player 1 */
+        memset(tapped, 0, sizeof tapped);
+        memset(pad_tapped, 0, sizeof pad_tapped);
+    }
     if ((pad & 0x0300) == 0x0300) pad &= ~0x0300;     /* a real direction pad cannot do these */
     if ((pad & 0x0C00) == 0x0C00) pad &= ~0x0C00;
     return pad;
 }
 bool input_menu_chord(void) { return chord_frames == 30; }
+uint16_t input_game_held(void) { return pad_bits(0) | (settings.both_play ? pad_bits(1) : 0); }
 void input_release_all(void) {
     memset(down, 0, sizeof down);
     memset(tapped, 0, sizeof tapped);
+    memset(pad_tapped, 0, sizeof pad_tapped);
     memset(pressed, 0, sizeof pressed);
     for (int p = 0; p < PLAYERS; p++) for (int i = 1; i < INPUTS; i++) blocked[p][i] = pad_raw(p, i);
     chord_frames = 0; chord = false;
+}
+
+/* Around the menu. A game button that stays down all the while still counts afterwards, or the fishing line would be let go. One that was
+ * pressed in the menu does not count: closing it with B must not make her jump. Keys need nothing more: those pressed in the menu never
+ * get into `down`, those let go there leave it. */
+void input_menu_begins(void) {
+    memset(kept, 0, sizeof kept);
+    for (int p = 0; p < PLAYERS; p++)
+        for (int a = 0; a < ACT_START; a++)
+            for (int i = 0; i < PAD_INPUTS; i++) { int input = settings.pad[p][a][i]; kept[p][input] = input && pad_down(p, input); }
+    memset(tapped, 0, sizeof tapped);
+    memset(pressed, 0, sizeof pressed);
+    chord_frames = 0; chord = false;
+}
+void input_menu_ends(void) {
+    bool still[SDL_NUM_SCANCODES];
+    memcpy(still, down, sizeof still);
+    input_release_all();
+    memcpy(down, still, sizeof down);
+    for (int p = 0; p < PLAYERS; p++) for (int i = 1; i < INPUTS; i++) if (kept[p][i]) blocked[p][i] = false;
 }
 
 /* ---- the menu ---- */
@@ -160,6 +195,7 @@ static void nav_key(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_DELETE: nav.del = true; break;
     case SDL_SCANCODE_PAGEUP: nav.tab_left = true; break;
     case SDL_SCANCODE_PAGEDOWN: nav.tab_right = true; break;
+    case SDL_SCANCODE_F1: nav.help = true; break;
     default: break;
     }
 }
@@ -176,6 +212,7 @@ static void nav_pads(void) {
     int direction = 0;
     for (int p = 0; p < PLAYERS; p++) {
         if (!pads[p]) continue;
+        for (int i = 1; i < INPUTS; i++) if (kept[p][i] && !pad_raw(p, i)) kept[p][i] = false;
         int x = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTX), y = SDL_GameControllerGetAxis(pads[p], SDL_CONTROLLER_AXIS_LEFTY);
         #define BUTTON(b) SDL_GameControllerGetButton(pads[p], SDL_CONTROLLER_BUTTON_DPAD_##b)
         if (BUTTON(UP) || (y < -18000 && abs(y) > abs(x))) direction = 1;
@@ -203,6 +240,7 @@ static uint32_t capture_end;
 void input_capture(bool from_pad, int player) {
     capturing = true; capture_pad = from_pad; capture_player = player; capture_result = 0;
     capture_end = SDL_GetTicks() + 8000;
+    memset(pad_tapped, 0, sizeof pad_tapped);
     for (int i = 1; i < INPUTS; i++) blocked[player][i] = pad_raw(player, i);
 }
 int input_captured(void) {
@@ -220,6 +258,16 @@ int input_captured(void) {
 }
 
 /* ---- events ---- */
+static void button_down(const SDL_ControllerButtonEvent *e) {
+    for (int p = 0; p < PLAYERS; p++) {
+        if (!pads[p] || SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pads[p])) != e->which) continue;
+        int input = PAD_BUTTON(e->button);
+        kept[p][input] = false;                       /* a new press, so it was let go in between */
+        if (input_nav_mode && !capturing) continue;
+        blocked[p][input] = false;
+        pad_tapped[p][input] = true;
+    }
+}
 void input_event(const SDL_Event *e) {
     switch (e->type) {
     case SDL_KEYDOWN: {
@@ -240,6 +288,7 @@ void input_event(const SDL_Event *e) {
     case SDL_KEYUP: down[e->key.keysym.scancode] = false; break;
     case SDL_CONTROLLERBUTTONDOWN:
         last_was_pad = true;
+        button_down(&e->cbutton);
         if (input_nav_mode && !capturing) nav_button(e->cbutton.button);
         break;
     case SDL_CONTROLLERAXISMOTION: if (abs(e->caxis.value) > 16000) last_was_pad = true; break;
@@ -261,11 +310,15 @@ void input_event(const SDL_Event *e) {
         for (int i = 0; i < SDL_NumJoysticks(); i++) open_pad(i);     /* a third one may take the place */
         break;
     case SDL_WINDOWEVENT:
-        if (e->window.event == SDL_WINDOWEVENT_FOCUS_LOST) input_release_all();
+        if (e->window.event != SDL_WINDOWEVENT_FOCUS_LOST) break;
+        memset(down, 0, sizeof down);                 /* controllers do not belong to a window: what is held there stays held */
+        memset(tapped, 0, sizeof tapped);
+        memset(pressed, 0, sizeof pressed);
         break;
     }
 }
 bool input_last_was_pad(void) { return last_was_pad; }
+bool input_pad_going(void) { return lost; }
 bool input_pad_lost(void) { bool l = lost; lost = false; return l; }
 
 const char *input_key_label(int scancode) {           /* bindings are places on the keyboard; what is printed there depends on the country */
@@ -276,6 +329,10 @@ const char *input_key_label(int scancode) {           /* bindings are places on 
     return *name && ui_text_known(name) ? name : key_name(scancode);
 }
 
+const char *input_action_label(int action) {
+    int key = settings.key[0][action][0], button = settings.pad[0][action][0];
+    return button && pads[0] && (last_was_pad || !key) ? input_button_label(button, 0) : key ? input_key_label(key) : action_info[action].title;
+}
 const char *input_button_label(int input, int player) {
     SDL_GameControllerType type = pads[player] ? SDL_GameControllerGetType(pads[player]) : SDL_CONTROLLER_TYPE_UNKNOWN;
     bool sony = type == SDL_CONTROLLER_TYPE_PS3 || type == SDL_CONTROLLER_TYPE_PS4 || type == SDL_CONTROLLER_TYPE_PS5;

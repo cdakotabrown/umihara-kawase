@@ -15,37 +15,52 @@ static const char *const scaling[] = { "sharp", "integer", "smooth", "scanlines"
 static const char *const scaling_label[] = { "Sharp", "Whole steps", "Smooth", "Scanlines", "CRT" };
 static const char *const aspect[] = { "4:3", "square" }, *const aspect_label[] = { "4:3, as on a TV", "Square" };
 static const char *const view[] = { "original", "16:10", "16:9", "fit" };
-static const char *const view_label[] = { "Original", "Wide 16:10", "Wide 16:9", "Fit window" };
+static const char *const view_label[] = { "4:3, as on the console", "Wide 16:10", "Wide 16:9", "Fit window" };
 static const char *const wide_hud[] = { "middle", "edges" }, *const wide_hud_label[] = { "In the middle", "At the edges" };
 static const char *const interpolation[] = { "original", "cubic", "none" };
 static const char *const interpolation_label[] = { "Original", "Clearer (cubic)", "None (raw)" };
 static const char *const latency[] = { "low", "normal", "safe" }, *const latency_label[] = { "Low", "Normal", "Safe" };
 
+static const char *const style[] = { "original", "enhanced" }, *const style_label[] = { "Original", "Enhanced" };
+static const char *const timer[] = { "off", "sometimes", "always" }, *const timer_label[] = { "Off", "When it matters", "Always" };
+
 #define SWITCH off_on, off_on_label, ""
+#define LOCKED(value) ((value) + 1)
 const SettingInfo setting_info[] = {
     { "window_width", &settings.window_width, 0, 0, 16384, 1, NULL, NULL, "", "Window width", "Width of the window; 0 = choose by the screen." },
     { "window_height", &settings.window_height, 0, 0, 16384, 1, NULL, NULL, "", "Window height", "Height of the window; 0 = choose by the screen." },
     { "fullscreen", &settings.fullscreen, 0, 0, 1, 1, SWITCH, "Fullscreen", "Fill the whole screen. F11 or Alt+Enter switch at any time." },
+    { "play_style", &settings.play_style, STYLE_ENHANCED, 0, 1, 1, style, style_label, "", "Play style",
+      "The same game. Enhanced: wider view, retry, less waiting. Original: as on the console. Your settings return when you switch back." },
+    { "autosave", &settings.autosave, 1, 0, 1, 1, SWITCH, "Save by itself",
+      "At each new field, and when you close the game: the next start offers to go on there." },
+    { "skip_waits", &settings.skip_waits, 1, 0, 1, 1, SWITCH, "Shorten waits",
+      "Lost lives, doors and demonstrations you have seen go by quickly. In the ending: hold the jump button.", LOCKED(0) },
+    { "timer", &settings.timer, TIMER_SOMETIMES, 0, 2, 1, timer, timer_label, "", "Show the clocks",
+      "The game's hidden 30 minutes, the time in this field and your best. When it matters: at first, in a pause, and near the end.", LOCKED(TIMER_OFF) },
+    { "steady_water", &settings.steady_water, 1, 0, 1, 1, SWITCH, "Steady water",
+      "The console draws the water darker in every other picture, which flickers. On: always halfway.", LOCKED(0) },
+    { "stopped", &settings.stopped, 0, 0, 1, 1, SWITCH, "", "" },
     { "vsync", &settings.vsync, 1, 0, 1, 1, SWITCH, "Wait for the display (vsync)",
       "On: no tearing. Off: the shortest delay between button and picture." },
     { "scaling", &settings.scaling, SCALE_SHARP, 0, 4, 1, scaling, scaling_label, "", "Scaling",
       "Sharp: crisp pixels at any size. Whole steps: only exact multiples, with a border. Scanlines and CRT imitate a TV." },
     { "pixel_aspect", &settings.square_pixels, 0, 0, 1, 1, aspect, aspect_label, "", "Pixel shape",
       "A TV showed the picture a little wider than its pixels. Square shows them as they were drawn." },
-    { "view", &settings.view, VIEW_ORIGINAL, 0, 3, 1, view, view_label, "", "View width",
-      "See more of the field to the left and right. Original is what the console showed." },
+    { "view", &settings.view, VIEW_16_9, 0, 3, 1, view, view_label, "", "View width",
+      "See more of the field to the left and right.", LOCKED(VIEW_ORIGINAL) },
     { "wide_hud", &settings.hud_edges, 1, 0, 1, 1, wide_hud, wide_hud_label, "", "Score and time",
       "In a wider view: at the edges of the screen, or together in the middle." },
     { "sprite_limit", &settings.sprite_limit, 0, 0, 1, 1, SWITCH, "Console's sprite limit",
-      "On: too many figures side by side flicker, as on the console (only at the original width)." },
+      "On: too many figures side by side flicker, as on the console (only in the 4:3 view).", LOCKED(1) },
     { "volume", &settings.volume, 100, 0, 100, 5, NULL, NULL, "%", "Volume", "Everything together." },
     { "music", &settings.music, 100, 0, 100, 5, NULL, NULL, "%", "Music", "The music alone." },
     { "effects", &settings.effects, 100, 0, 100, 5, NULL, NULL, "%", "Effects", "The sound effects alone." },
     { "interpolation", &settings.interpolation, 0, 0, 2, 1, interpolation, interpolation_label, "", "Sample playback",
-      "Original: the console's slightly muffled sound. Cubic is clearer, raw is harsh." },
+      "Original: the console's slightly muffled sound. Cubic is clearer, raw is harsh.", LOCKED(0) },
     { "sound_buffer", &settings.latency, LATENCY_NORMAL, 0, 2, 1, latency, latency_label, "", "Sound delay",
       "Choose Safe if the sound crackles, Low if it seems late." },
-    { "rewind", &settings.rewind, 1, 0, 1, 1, SWITCH, "Rewind", "Keep a history, so that holding the rewind key goes back in time." },
+    { "rewind", &settings.rewind, 1, 0, 1, 1, SWITCH, "Rewind", "Keep a history, so that holding the rewind key goes back in time.", LOCKED(0) },
     { "fast_speed", &settings.fast_speed, 4, 2, 10, 1, NULL, NULL, " times", "Fast forward speed", "How fast the game runs while the key is held." },
     { "pause_unfocused", &settings.pause_unfocused, 1, 0, 1, 1, SWITCH, "Pause in the background", "Stop the game while another window is in front." },
     { "rumble", &settings.rumble, 0, 0, 1, 1, SWITCH, "Rumble", "The controller shakes for a catch and for a lost life. The original had no such thing." },
@@ -61,16 +76,22 @@ const SettingInfo *setting_find(const int *value) {
     return NULL;
 }
 
+bool setting_locked(const int *value) {
+    const SettingInfo *s = setting_find(value);
+    return s && s->original && !style_enhanced();
+}
+int setting_now(const int *value) { return setting_locked(value) ? setting_find(value)->original - 1 : *value; }
+
 /* B and X are the same to the game (jump), Y and A too (line): the console's pad has both for either hand position */
 const ActionInfo action_info[ACT_COUNT] = {
     [ACT_UP] = { "up", "Up" }, [ACT_DOWN] = { "down", "Down" }, [ACT_LEFT] = { "left", "Left" }, [ACT_RIGHT] = { "right", "Right" },
     [ACT_B] = { "b", "Jump (B)" }, [ACT_Y] = { "y", "Fishing line (Y)" }, [ACT_A] = { "a", "Fishing line (A)" }, [ACT_X] = { "x", "Jump (X)" },
-    [ACT_L] = { "l", "L" }, [ACT_R] = { "r", "R" }, [ACT_START] = { "start", "Start" }, [ACT_SELECT] = { "select", "Select" },
+    [ACT_L] = { "l", "Look left (L)" }, [ACT_R] = { "r", "Look right (R)" }, [ACT_START] = { "start", "Start" }, [ACT_SELECT] = { "select", "Select" },
     [ACT_REWIND] = { "rewind", "Rewind (hold)" }, [ACT_FAST] = { "fast", "Fast forward (hold)" },
     [ACT_QUICK_SAVE] = { "quick_save", "Quick save" }, [ACT_QUICK_LOAD] = { "quick_load", "Quick load" },
     [ACT_PAUSE] = { "pause", "Freeze" }, [ACT_ADVANCE] = { "advance", "Next frame, when frozen" },
     [ACT_SCREENSHOT] = { "screenshot", "Screenshot" }, [ACT_FULLSCREEN] = { "fullscreen", "Fullscreen" },
-    [ACT_RESET] = { "reset", "Reset" }, [ACT_HELP] = { "help", "Help" }, [ACT_MENU] = { "menu", "Menu" },
+    [ACT_RESET] = { "reset", "Reset" }, [ACT_HELP] = { "help", "Help" }, [ACT_MENU] = { "menu", "Menu" }, [ACT_RETRY] = { "retry", "Retry this field" },
 };
 
 /* ---- names of keys and pad inputs ---- */
@@ -116,6 +137,7 @@ void bindings_defaults(int player) {
         [ACT_REWIND] = { SDL_SCANCODE_R }, [ACT_FAST] = { SDL_SCANCODE_TAB }, [ACT_QUICK_SAVE] = { SDL_SCANCODE_F5 }, [ACT_QUICK_LOAD] = { SDL_SCANCODE_F7 },
         [ACT_PAUSE] = { SDL_SCANCODE_P, SDL_SCANCODE_PAUSE }, [ACT_ADVANCE] = { SDL_SCANCODE_N }, [ACT_SCREENSHOT] = { SDL_SCANCODE_F12 },
         [ACT_FULLSCREEN] = { SDL_SCANCODE_F11 }, [ACT_RESET] = { SDL_SCANCODE_F9 }, [ACT_HELP] = { SDL_SCANCODE_F1 }, [ACT_MENU] = { SDL_SCANCODE_ESCAPE },
+        [ACT_RETRY] = { SDL_SCANCODE_F2 },
     };
     static const int buttons[ACT_COUNT] = {           /* by position: SDL's A is the lower button, which is B on the console */
         [ACT_UP] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_DPAD_UP), [ACT_DOWN] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_DPAD_DOWN),
@@ -125,7 +147,7 @@ void bindings_defaults(int player) {
         [ACT_L] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_LEFTSHOULDER), [ACT_R] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER),
         [ACT_START] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_START), [ACT_SELECT] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_BACK),
         [ACT_REWIND] = PAD_AXIS(SDL_CONTROLLER_AXIS_TRIGGERLEFT, 1), [ACT_FAST] = PAD_AXIS(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 1),
-        [ACT_MENU] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_GUIDE),
+        [ACT_MENU] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_GUIDE), [ACT_RETRY] = PAD_BUTTON(SDL_CONTROLLER_BUTTON_RIGHTSTICK),
     };
     memset(settings.key[player], 0, sizeof settings.key[player]);
     memset(settings.pad[player], 0, sizeof settings.pad[player]);
@@ -223,6 +245,7 @@ bool settings_load(const char *path) {
         return false;
     }
     line_number = 0;
+    bool has_style = false;
     for (const char *at = strncmp(text, "\xEF\xBB\xBF", 3) ? text : text + 3; at; ) {
         char line[512], *name, *value, *comment;
         bool is_pad;
@@ -236,11 +259,13 @@ bool settings_load(const char *path) {
         }
         const SettingInfo *s = NULL;
         for (int i = 0; i < setting_count; i++) if (!strcmp(name, setting_info[i].key)) s = &setting_info[i];
-        if (s) read_setting(s, value);
+        if (s) { read_setting(s, value); has_style |= s->value == &settings.play_style; }
         else if ((list = binding(name, &is_pad))) read_list(list, is_pad, value);
         else fprintf(stderr, "umihara.ini, line %d: unknown name \"%s\", left as it is\n", line_number, name);
     }
     free(text);
+    /* Before there were play styles, every file said "view = original" unless the player had changed it: that was the default, not a choice */
+    if (!has_style && settings.view == VIEW_ORIGINAL) settings.view = VIEW_16_9;
     return !*settings_problem;
 }
 

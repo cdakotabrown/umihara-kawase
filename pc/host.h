@@ -18,6 +18,10 @@ void host_draw(void);                                 /* the present picture int
 extern const double host_frame_rate;                  /* pictures per second */
 extern void (*host_poke)(void);                       /* for tests: called at every vblank after the pads are read, may change wram */
 
+/* The Enhanced picture (docs/video.md): only while a field runs, never in parity mode. The game's memory stays the same with it. */
+extern bool host_early;                   /* show what the logic has just done, not one frame later as the console does */
+extern bool host_steady_water;            /* with host_early: the water neither flickers nor jumps in brightness */
+
 /* the front end supplies these */
 void frontend_frame(void);                /* a picture is complete: show it, keep time, take the sound */
 u16 frontend_pad(int player);             /* SNES pad bits as in $4218: B Y Select Start up down left right A X L R 0000 */

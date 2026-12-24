@@ -157,7 +157,7 @@ def try_out(tar_path, zip_path, rom):
             t.extractall(os.path.join(d, "l"), filter="data")
         with zipfile.ZipFile(zip_path) as z:
             z.extractall(os.path.join(d, "w"))
-        env = dict(os.environ, UMI_FAST="1", SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy", WINEDEBUG="-all",
+        env = dict(os.environ, UMI_FAST="1", UMI_NEW="1", SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy", WINEDEBUG="-all",
                    WINEPREFIX=os.path.join(TOP, "build/wine"), XDG_DATA_HOME=os.path.join(d, "data"))
         todo = [("Linux", [], "l", "umihara")]
         if shutil.which("wine"):

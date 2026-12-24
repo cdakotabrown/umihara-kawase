@@ -3,7 +3,7 @@
 Goal: understand the game and write **readable C** for it, each routine checked against the real ROM.
 Slow LoROM, 1 MiB, code runs in banks `$80 $81 $82 $9D`. Hand-written 65816. DBR is usually the code bank, D varies.
 `src/bank*.s` is generated from the ROM + coverage data and rebuilds the ROM exactly. Lines ending in `?` were never
-executed in our runs (decoded statically, M/X widths may be wrong). Never edit `src/`, `cfg/snes.cfg` or `tools` by hand.
+executed in our runs (decoded statically, M/X widths may be wrong). Never edit `src/bank*.s` or `cfg/snes.cfg` by hand.
 
 ## Known so far
 - `$808000` boot, `$8081AC` NMI, `$808433` IRQ, frame loop `$8080E8`.
@@ -36,7 +36,7 @@ Preserve quirks and mention them. Be honest: mark guesses "probably", list what 
 
 ## State of the C
 - Everything is written and runs as a program (docs/playing.md). docs/coverage.md lists every routine with the checks that compare it with
-  the original; `tools/check_all.py` runs them all (one to two minutes; `--long`: the full amount).
+  the original; `tools/check_all.py` runs them all (`--long`: the full amount; how long it takes: [README.md](../README.md)).
 - `functest.py all` links every area. The main flow, boot, NMI and screens that wait for frames are compared as a whole program by
   `tools/pclockstep.py` (docs/parity.md).
 - Scenarios `fieldNN` force stage id NN (`$025B`), which reaches much that attract mode and stage 0 do not.

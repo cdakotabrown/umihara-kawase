@@ -6,7 +6,7 @@ Files: `pc/host.c` (registers, frames, the task), `pc/coro.c` (the stack switch)
 ## One frame
 `host_wait_vblank` (called by `frame_loop`): `state_wait` → `frontend_checkpoint` (menu, saving, loading, rewinding) → `frame_pass`: draw the
 picture, `frontend_frame` (show it, then wait for the moment), read the pads, `nmi_handler` → back to `frame_loop`, which runs the game's
-logic at once. A press therefore shows in the picture after next, as on the console; nothing is added. Pace: `host_frame_rate` (60.0988 Hz),
+logic at once. A press therefore shows in the picture after next, as on the console; with `host_early` (Enhanced) one picture sooner ([video.md](video.md)). Pace: `host_frame_rate` (60.0988 Hz),
 kept by the front end's clock, not by the display.
 
 A logic frame takes one video frame, with one exception: **the game waits for the old song to fade** before it loads the next one
@@ -25,7 +25,7 @@ instructions of assembly:
 | system | how | tested |
 |---|---|---|
 | x86-64 Linux | assembly: callee-saved registers, x87 and SSE control words | yes, gcc and clang, also with ASan |
-| x86-64 Windows | the same, plus rdi, rsi, xmm6-15, 32 bytes of home space, and StackBase, StackLimit and DeallocationStack in the TIB (without them `__chkstk` or an exception would fail) | under Wine; not on a real Windows |
+| x86-64 Windows | the same, plus rdi, rsi, xmm6-15, 32 bytes of home space, and StackBase, StackLimit and DeallocationStack in the TIB (without them `__chkstk` or an exception would fail) | the checks under Wine; on one real Windows PC by playing for some minutes |
 | ARM64 Linux, macOS | x19-x30, d8-d15 | only the switch itself, in a CPU emulator (unicorn); assembles for both |
 | x86-64 macOS | as Linux | assembles only |
 | ARM64 Windows, MSVC | fibers | no |
@@ -112,7 +112,7 @@ same input. Memory, picture, sound output and battery RAM of **every** frame equ
 Rewind in the same 31 scenarios, going back 100 frames every 173 and playing them again: equal at every step; also 8300 frames back.
 Also at 398 pixels width (all scenarios, 8 moments: 296 loads, first picture included) and with the SPC700 build (56): 0 bad. A state file is the same at every width.
 
-Built one way and loaded another, 0 bad: gcc to clang on Linux (130), Linux to the Windows exe under Wine (78) and back (78). Not tried: a real Windows, ARM64, macOS.
+Built one way and loaded another, 0 bad: gcc to clang on Linux (130), Linux to the Windows exe under Wine (78) and back (78). On a real Windows only a state in memory was tried: the stage editor keeps the player's game in one and puts it back. Not tried: ARM64, macOS.
 
 States: 24-155 KB. Saving 1-7 ms, loading 1-9 ms (up to 23 ms under Wine); after 97,000 frames in one menu 40 ms. Rewind: 0.08 ms and about 3.8 KB a frame
 in play (one minute: 14 MB; the 48 MB hold about four minutes), a step back 1-2 ms, 11 ms at worst on the loaded machine.

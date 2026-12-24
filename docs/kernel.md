@@ -87,6 +87,9 @@ recording stops. In playback the same variables hold a 24-bit pointer.
 
 When playback runs out, the live pad shows through for that one frame.
 
+Two things in the C are not the original's: `PAD_REEL`, a mark on the pad that recordings keep in bit 5 ([ENHANCED.md](ENHANCED.md)), and `play_alone`, which plays one field again
+and again for the stage editor ([editor.md](editor.md)).
+
 ## Sound requests
 
 `SoundEffect` (`$808968`) keeps one request per frame in `$1A06`; the frame loop sends it. Priorities are at

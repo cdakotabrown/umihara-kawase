@@ -16,8 +16,9 @@ One option goes further, and is off until the player chooses it: Reel while stee
 | retry, rewind, fast forward | no | yes | `ui_enhanced.c`, `window.c` |
 | the 30-minute clock, field time, best times | hidden | shown when they matter, always or never | `enhanced_clocks` |
 | Start held to skip a field's introduction | pauses the field from the second attempt on, a quirk of the original | does not | `enhanced_pad` |
-| saving at each new field and when closing | yes | yes | `enhanced_checkpoint`, `leave` |
+| reeling while left or right is held | no | if chosen, see below | `enhanced_pad`, `reel` |
 
+- Both save at each new field and when the program is closed (`enhanced_checkpoint`, `leave`).
 - **Original is a mask, not a preset.** A setting it decides has a value for it in `setting_info` (`pc/settings.c`, `LOCKED`), and readers ask `setting_now()`. The
   player's own value stays in `umihara.ini` and counts again in Enhanced.
 - It is not `host_parity`, which replays a log of the original for the tests. Original still has no lag frames and loads songs at once.
@@ -42,14 +43,13 @@ Checked by `reel_steers` in `tools/check_frontend.py`, and by the comparison wit
 ## Ideas for later
 Size: S is small, M medium, L large.
 - **Controls** (M): hold or toggle for the line, own buttons for reeling (which could use `PAD_REEL`), the right stick casts, quick save on the controller.
-- **Rumble** (S) for a bite and a line about to break.
+- **More rumble** (S): for a bite and for a line about to break. So far a catch and a lost life have it, if it is switched on.
 - **Recordings as files** (M): every attempt kept and shared. The battery RAM holds about 6 minutes in all.
-- **Practice** (M): start at any of the 49 fields. The original has the code for it, but nothing in its menu leads there.
+- **Practice** (S): start at any of the 49 fields from the menu. The stage editor can already play each of them, but its pages are made for building.
 - **Route map** (M): fields and doors, shown as they are visited.
 - **English menus** (S-M): the replay and save menus are in kana; the game's font has A-Z.
 - **Assists, off by default** (S): endless lives, no clock, slow motion.
 - **The hidden 5-minute game in the menu** (S): today it takes 100 presses of Select on the title.
-- **Music packs and picture packs** (M): only the changed files, so that they can be shared.
 - **Smooth line at window resolution** (M), **motion between frames at 120/144 Hz** (L, risky: drawing changes game memory).
 
 ## Looked at and left out

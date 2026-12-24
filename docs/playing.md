@@ -36,7 +36,7 @@ and down pulls it in, as long as you hold neither left nor right (see "Reel whil
 | fullscreen | F11 or Alt+Enter | |
 | reset (it asks first) | F9 | |
 
-All of these can be changed in the menu under Controls. Esc always opens the menu. Letters mean places on an American keyboard; the menu shows
+All of these can be changed in the menu under Controls. Esc always opens the menu; only while you try out a stage it goes back to the editor. Letters mean places on an American keyboard; the menu shows
 what is printed on yours.
 
 **Enhanced and Original** (menu, Game, Play style). The rules, the physics and the enemies are the same in both, so recordings play in both. The one exception is off until

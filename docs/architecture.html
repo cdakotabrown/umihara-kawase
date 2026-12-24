@@ -38,10 +38,10 @@ th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-w
 <body>
 <header><div class="in">
 <h1>How Umihara Kawase runs on the PC</h1>
-<p>The game is readable C working on a copy of the console's memory. No Super Famicom processor is emulated. Your ROM is read once, and every start after that uses <code>umihara.pak</code>.</p>
+<p>The game is readable C working on a copy of the console's memory. No Super Famicom processor is emulated. Your ROM is read once, and every start after that uses the ordinary files in <code>assets/</code>, with your mods laid over them.</p>
 <figure>
 <div class="scroll">
-<svg viewBox="0 0 1200 690" role="img" aria-label="The window sends button presses to the host, the host runs one frame of game logic, the logic changes the memory, the renderer draws the memory, and the window shows the picture. The ROM is imported once into a pak file.">
+<svg viewBox="0 0 1200 690" role="img" aria-label="The window sends button presses to the host, the host runs one frame of game logic, the logic changes the memory, the renderer draws the memory, and the window shows the picture. The ROM is read once and written out as ordinary files in the folder assets, which mods are laid over.">
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker>
 <marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker>
@@ -55,7 +55,7 @@ th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-w
 <text x="36" y="228" class="t">Asset import</text><text x="36" y="252" class="s">checks the ROM, takes the</text><text x="36" y="272" class="s">pictures, music and fields</text>
 <path class="some" d="M120 298V376" marker-end="url(#b)"/><text x="132" y="342" class="l q">writes</text>
 <rect x="20" y="380" width="200" height="80" fill="var(--sky)"/>
-<text x="36" y="414" class="t">umihara.pak</text><text x="36" y="438" class="s">919 KB, all the game needs</text>
+<text x="36" y="414" class="t">assets/ and mods/</text><text x="36" y="438" class="s">ordinary files to change</text>
 <path class="some" d="M120 460V522H296" marker-end="url(#b)"/><text x="132" y="512" class="l q">loaded at start</text>
 
 <!-- centre top: host -->
@@ -105,7 +105,7 @@ th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-w
 
 <section class="tint"><div class="in">
 <h2>What happens in one frame</h2>
-<p>The host does the same steps in the same order every time. A button press shows in the picture after next, as on the console.</p>
+<p>The host does the same steps in the same order every time. A button press shows in the picture after next, as on the console; in the Enhanced style one picture sooner.</p>
 <ol>
 <li><b>Safe moment</b><span>Menu, saving, loading and rewinding happen only here.</span></li>
 <li><b>Draw</b><span>The renderer turns the memory into a picture.</span></li>
@@ -121,7 +121,7 @@ th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-w
 <p>The same key presses go into the port and into the real game running in the Mesen emulator, and their memory is compared after every frame of logic.</p>
 <div class="nums">
 <div><div class="big">1,523,497</div><p>logic frames compared in 52 scenarios, three runs each. All identical.</p></div>
-<div><div class="big">7,503 of 7,538</div><p>pictures identical. The other 35 differ only in when the original drew them.</p></div>
+<div><div class="big">15,100 of 15,158</div><p>pictures identical. The other 58 differ only in when the original drew them.</p></div>
 <div><div class="big">99.1 %</div><p>of the original's decoded instructions ran inside a passing comparison. The rest are explained in <code>docs/coverage.md</code>.</p></div>
 </div>
 </div></section>
@@ -133,16 +133,18 @@ th{font-weight:700}code{font:14px/1.5 Consolas,ui-monospace,monospace;overflow-w
 <tbody>
 <tr><td>Frame loop, stage flow</td><td><code>c/kernel.c</code></td><td><code>docs/kernel.md</code></td></tr>
 <tr><td>Girl and fishing line</td><td><code>c/playermove.c</code>, <code>c/line.c</code></td><td><code>docs/playermove.md</code>, <code>docs/line.md</code></td></tr>
-<tr><td>Enemies, small creatures</td><td><code>c/objects.c</code>, <code>c/enemies.c</code>, <code>c/critters.c</code>, <code>c/smallbody.c</code></td><td><code>docs/objects.md</code>, <code>docs/critters.md</code></td></tr>
+<tr><td>Enemies, small creatures</td><td><code>c/objects.c</code>, <code>c/enemies.c</code>, <code>c/critters.c</code>, <code>c/smallbody.c</code></td><td><code>docs/objects.md</code>, <code>docs/critters.md</code>, <code>docs/smallbody.md</code></td></tr>
 <tr><td>Terrain, moving platforms</td><td><code>c/terrain.c</code>, <code>c/movers.c</code></td><td><code>docs/terrain.md</code>, <code>docs/movers.md</code></td></tr>
-<tr><td>Fields, camera, doors, drawing sprites</td><td><code>c/fields.c</code>, <code>c/scene.c</code>, <code>c/metasprites.c</code></td><td><code>docs/fields.md</code>, <code>docs/scene.md</code></td></tr>
-<tr><td>Title, status, replays</td><td><code>c/hud.c</code>, <code>c/replay.c</code>, <code>c/replaymenu.c</code></td><td><code>docs/hud.md</code>, <code>docs/replay.md</code></td></tr>
+<tr><td>Fields, camera, doors, drawing sprites</td><td><code>c/fields.c</code>, <code>c/scene.c</code>, <code>c/metasprites.c</code></td><td><code>docs/fields.md</code>, <code>docs/scene.md</code>, <code>docs/metasprites.md</code></td></tr>
+<tr><td>Title, status, replays</td><td><code>c/hud.c</code>, <code>c/replay.c</code>, <code>c/replaymenu.c</code></td><td><code>docs/hud.md</code>, <code>docs/replay.md</code>, <code>docs/replaymenu.md</code></td></tr>
 <tr><td>Host</td><td><code>pc/host.c</code>, <code>pc/coro.c</code></td><td><code>docs/state.md</code></td></tr>
 <tr><td>Save states and rewind</td><td><code>pc/state.c</code></td><td><code>docs/state.md</code></td></tr>
 <tr><td>Renderer</td><td><code>pc/video.c</code></td><td><code>docs/video.md</code></td></tr>
 <tr><td>Sound</td><td><code>c/sound.c</code>, <code>c/spcdriver.c</code>, <code>pc/native_sound.c</code></td><td><code>docs/sound.md</code></td></tr>
 <tr><td>Window, menu, controls</td><td><code>pc/window.c</code>, <code>pc/menu.c</code>, <code>pc/settings.c</code>, <code>pc/ui_*.c</code></td><td><code>docs/playing.md</code></td></tr>
-<tr><td>Asset import and export</td><td><code>pc/assets.c</code>, <code>pc/assets_*.c</code></td><td><code>docs/assets.md</code></td></tr>
+<tr><td>Enhanced: retry, clocks, best times</td><td><code>pc/ui_enhanced.c</code></td><td><code>docs/ENHANCED.md</code></td></tr>
+<tr><td>Stage editor</td><td><code>pc/ui_editor.c</code>, <code>pc/stageedit.c</code>, <code>pc/stageart.c</code></td><td><code>docs/editor.md</code></td></tr>
+<tr><td>Assets as files, mods</td><td><code>pc/assets.c</code>, <code>pc/assets_*.c</code>, <code>pc/ui_mods.c</code></td><td><code>docs/assets.md</code></td></tr>
 </tbody>
 </table>
 </div></section>

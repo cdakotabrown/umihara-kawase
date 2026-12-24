@@ -14,7 +14,7 @@ A controller works at once. The rest is in [docs/playing.md](docs/playing.md): a
 something is wrong.
 
 There are two play styles. **Enhanced**, the normal one, has a wide picture, retry, rewind, steady water and less delay after a button; **Original**
-is as on the console. The game's logic is the same in both ([docs/ENHANCED.md](docs/ENHANCED.md)). In both: saving by itself, saved states, screenshots, keys and buttons of your choice, and:
+is as on the console. The game's logic is the same in both; one option of Enhanced, off at first, lets you reel while steering ([docs/ENHANCED.md](docs/ENHANCED.md)). In both: saving by itself, saved states, screenshots, keys and buttons of your choice, and:
 - a **stage editor**: build stages with the mouse, drop Umihara anywhere and play from there ([docs/editor.md](docs/editor.md));
 - **mods**: the game's graphics, stages and sounds are PNG, WAV, Tiled and JSON files, and a folder in `mods/` replaces any of them ([docs/assets.md](docs/assets.md)).
 
@@ -69,8 +69,8 @@ The ROM is the reference for everything. `make test` runs a short form of all ch
 |---|---|
 | `c/` | the game: objects, line, terrain, fields, menus, sound driver. `game.h` maps the original's memory |
 | `c/tests/` | what `functest.py` calls |
-| `pc/` | the machine under it: window, menu, settings, renderer, mixer, states, assets |
-| `docs/` | how the game works, one file per part; [GUIDE.md](docs/GUIDE.md) for working on it, [PORT.md](docs/PORT.md) for the port's parts, [ARCHITECTURE.md](docs/ARCHITECTURE.md) for a drawing of it all |
+| `pc/` | the machine under it: window, menu, settings, renderer, mixer, states, assets, stage editor |
+| `docs/` | how the game and the program work: [the list](docs/README.md), or begin with the [drawing of it all](docs/ARCHITECTURE.md) |
 | `tools/` | the checks, and programs that found things out |
 | `cfg/`, `src/` | names, and which bytes are code; the disassembly, which `make disasm` writes to `src/` from your ROM (not in git) |
 | `packaging/` | packages, and the checks that nothing of the ROM is in them |

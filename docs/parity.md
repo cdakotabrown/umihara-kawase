@@ -150,6 +150,9 @@ these frames, and the C hangs in the next one. "late", "screen off": see Picture
 
 156 runs, 1,523,497 logic frames; 7503 of 7538 pictures identical, 22 late, 13 screen off.
 
+The last complete run, on 23 December 2026 with the stage editor, mods and Reel while steering in the program, compared twice as many pictures (every 100th): the same number of
+logic frames, all identical; 15,100 of 15,158 pictures identical, 32 late, 26 screen off.
+
 ## Bugs this found
 In the C:
 - after the last miss `StageId` was cleared too (`$8085B8` is an 8-bit write there and a 16-bit one after the ending)
@@ -163,7 +166,7 @@ her line out (the original freezes then).
 ## What remains
 - **Timing** is not compared: how long the original lags, and the part of a late picture below the beam.
 - **The sound CPU** is not part of this: the program gets the answers the original got (`docs/sound.md`).
-- **Pictures** are compared every 200th logic frame, not all of them. Video memory is compared every 10th.
+- **Pictures** are compared every 200th or 100th logic frame, not all of them. Video memory is compared every 10th.
 - **Not reached by any scenario**: object and mover classes that no field uses, and rare moments of others (an enemy's rubble, a froglet, crumbling floors).
   `docs/coverage.md` lists every C function with the checks that ran it. Those functions are only compared one by one, on invented situations.
 - A run proves the paths it takes, no more. The keys are random or scripted; nobody has compared a whole game played by a person.

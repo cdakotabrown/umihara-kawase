@@ -1,44 +1,37 @@
-# The PC port: plan and interfaces
+# The PC port: rules and parts
 
-Goal: Umihara Kawase as a **native PC program**. The game logic is the readable C in `c/`; no 65816 and no SPC700 is emulated. The player
-gives the program their own ROM once; it extracts every asset into a file of its own and never needs the ROM again. That file plus the
-program can be copied to another computer (Windows, Linux, macOS; x86-64 and ARM64).
+Umihara Kawase as a **native PC program**. The game's logic is the readable C in `c/`; no 65816 and no SPC700 is emulated. The player gives the program their own ROM
+once; it writes everything it needs into ordinary files in `assets/` and never needs the ROM again. How the parts work together: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Rules
 - No ROM bytes, and nothing extracted from them, in source, docs or git.
 - Parity mode (`host_parity`) is exactly the original's behaviour, at 256x224. Everything the port adds is off there.
+- `c/` is the original's logic. What the program needs there and the original does not have is marked "Not in the original" and does nothing in the test programs, which are built
+  without `UMIHARA_PROGRAM`.
 - A change in `c/` must pass `make test`; a larger one `make test-long`.
 - Tests write to `build/scratch/`, not to `/tmp`, which can be memory. Mesen runs queue for 6 places on the whole machine (`MESEN_SLOTS`).
 
-## Parts and interfaces
-| File | Provides |
-|---|---|
-| `c/*.c` game logic, `pc/parity.*`, `tools/pclockstep.py`, `tools/lua/u_lockstep.lua`, `docs/parity.md` | behaviour equal to the ROM, frame by frame |
-| `c/placements.c`, `tools/check_*.py` (not spc), `tools/fuzz/` (not its line files) | the C against ROM code on invented situations |
-| `c/line.*`, `tools/fuzz/line.c`, `tools/fuzz/possible.h`, `docs/line.md` | the fishing line: open hangs and differences |
-| `c/spcdriver.*`, `c/sound.*`, `tools/check_spc.py`, `pc/native_sound.c` | the sound driver in C plus a native mixer. `native_sound.c` defines the same functions as `pc/snes/apu_glue.c`; when it exists the Makefile uses it, and `c/spcdriver.c`, in place of the SPC700 |
-| `pc/assets.c`, `pc/assets.h`, `cfg/assets.txt`, `tools/check_assets.py`, `docs/assets.md` | ROM import, `umihara.pak`, export to PNG/WAV/JSON and back |
-| `pc/video.c`, `pc/video.h`, `c/metasprites.c`, camera part of `c/scene.c` | the renderer. Defines the same functions as `pc/snes/ppu.c`, which the Makefile then drops; widescreen |
-| `pc/host.c`, `pc/host.h`, `pc/state.c`, `pc/state.h`, `pc/headless.c` | machine glue, coroutine, save states on disk, rewind |
-| `pc/window.c`, `pc/menu.c`, `pc/settings.c`, `pc/settings.h`, `pc/osd*.c` | window, input, menu, settings |
-| `Makefile`, `CMakeLists.txt`, `packaging/`, `README.md` | builds, packages, tests in one command |
+## Parts
+The headers say what each part offers to the others.
 
-`rom[]` stays the C's address space for assets: `assets.c` fills only the ranges that are data, everything else stays 0.
+| part | files | documents, checks |
+|---|---|---|
+| the game's logic | `c/*.c` | one document for each area; `tools/functest.py`, `tools/fuzz/`, `tools/check_*.py` |
+| comparison with the original | `pc/parity.*`, `tools/lua/u_lockstep.lua` | [parity.md](parity.md); `tools/pclockstep.py` |
+| the machine under it: frames, registers, the game's task | `pc/host.*`, `pc/coro.*` | [state.md](state.md) |
+| saved states, rewind | `pc/state.*` | [state.md](state.md); `tools/check_state.py` |
+| renderer, wide picture | `pc/video.*`, `c/view.*`, `c/metasprites.c`, the camera in `c/scene.c` | [video.md](video.md); `tools/check_video.py`, `tools/check_early.py` |
+| sound driver and mixer | `c/spcdriver.*`, `c/sound.*`, `pc/native_sound.*` | [sound.md](sound.md); `tools/check_spc.py`, `tools/check_mixer.py` |
+| the ROM's data, `assets/`, mods | `pc/assets*`, `pc/ui_mods.c`, `cfg/assets.txt` | [assets.md](assets.md); `tools/check_assets.py` |
+| window, input, menu, settings | `pc/window.c`, `pc/menu.c`, `pc/settings.*`, `pc/ui_draw.c`, `pc/ui_input.c`, `pc/ui_files.c`; `pc/ui.h` for all of them | [playing.md](playing.md); `tools/check_frontend.py` |
+| Enhanced | `pc/ui_enhanced.c` | [ENHANCED.md](ENHANCED.md); `tools/check_frontend.py` |
+| stage editor | `pc/ui_editor.c`, `pc/stageedit.*`, `pc/stageart.*`, `pc/stage.h` | [editor.md](editor.md); `tools/check_editor.py` |
+| the program without a window, for the tests | `pc/headless.c` | the head of the file |
+| builds and packages | `Makefile`, `CMakeLists.txt`, `packaging/` | [README.md](../README.md); `packaging/make_packages.py`, `packaging/compare_builds.py` |
 
-```c
-/* pc/assets.h */   /* err: a sentence for the player */
-bool assets_import(const u8 *image, size_t size, const char *pak, char *err, size_t n);  /* checks the ROM (also with a 512-byte copier header), writes the pak */
-bool assets_load(const char *pak, char *err, size_t n);                                  /* fills rom[] */
-bool assets_export(const char *folder, char *err, size_t n);                             /* PNG, WAV, JSON... from the loaded pak */
-bool assets_build(const char *folder, const char *pak, char *err, size_t n);             /* an edited folder -> pak */
-/* pc/video.h */
-extern int view_width;              /* 256 = original; up to VIEW_MAX. ppu_fb is view_width x 224, XRGB, no gap between rows */
-enum { VIEW_MAX = 432 };
-/* pc/state.h */
-bool state_save(const char *path, char *err, size_t n);   /* both only where host_wait_vblank asks for them */
-bool state_load(const char *path, char *err, size_t n);   /* works after a restart, on every platform; refuses other versions */
-void state_rewind_enable(bool on);  bool state_rewind_step(void);    /* one logic frame back; false = nothing left */
-/* pc/settings.h */ extern struct Settings settings;  bool settings_load(const char *path);  bool settings_save(const char *path);
-```
-Files of the player (`assets/`, `mods/`, `umihara.srm`, `umihara.ini`, `states/`, screenshots): next to the program if it is writable or already
-holds an `umihara.ini` or `umihara.pak`, else in the per-user folder of `SDL_GetPrefPath("", "umihara")`.
+`rom[]` stays the C's address space for the game's data: `pc/assets.c` fills only the ranges that are data, everything else stays 0.
+
+Two parts have a second version that behaves like the hardware, for comparisons: `pc/snes/ppu.c` (renderer) and `pc/snes/apu_glue.c` with LakeSnes's SPC700 (sound; `make pc SPC700=1`).
+
+Files of the player are listed in [playing.md](playing.md). They are next to the program if that folder is writable or already holds an `umihara.ini` or `umihara.pak`, else in the
+per-user folder of `SDL_GetPrefPath("", "umihara")`.

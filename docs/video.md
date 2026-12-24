@@ -42,7 +42,7 @@ stops at the edge while the game's camera goes on to its own limit. Beyond the f
 | field, its introduction, demos and replays, pause | more of the field; text in the middle ("PAUSE", "FIELD n", menus) stays there |
 | status text | SC and score near the left edge; lives, time and high score near the right one, as far from it as in the original |
 | waves and dimming under water | the whole width; the waves keep their place in the field |
-| backdrop | does not scroll and is 256 pixels wide: it stays in the middle, and its mirror image goes on at both sides |
+| backdrop | does not scroll and is 256 pixels wide: stretched over the whole width (`video_stretch_backdrop`, which the player's wide view always has), or in the middle with its mirror image at both sides |
 | title, game over, replay menu | in the middle; the wallpaper goes on at the sides in the same way |
 | technique demonstrations, logo | in the middle; black or the logo's plain ground at the sides |
 | ending | the field in full width, the staff roll's letters in the middle |
@@ -100,5 +100,5 @@ Result, widths 342, 398 and 432, all 49 fields and all scenes:
 A picture takes 0.3 ms at 256, 0.5 ms at 398 and at 432 (processor time, on a busy machine).
 
 ## Known flaws
-- The mirrored backdrop is easy to spot in some pictures, most of all the waterfall.
-- The transparency of the water is still the original's flicker at 30 Hz.
+- Without `video_stretch_backdrop` the mirrored backdrop is easy to spot in some pictures, most of all the waterfall.
+- Without `host_steady_water` (the Original style, or switched off) the water flickers at 30 Hz, as on the console.
